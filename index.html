@@ -515,6 +515,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
   <div class="barright">
     <button class="btn green" id="addTop" type="button"><span id="addIco"></span><span class="lbl">Ajouter</span></button>
     <button class="barbtn" id="checkTop" type="button" aria-label="Vérifier et actualiser" title="Vérifier et actualiser"><span id="checkIco"></span><span class="bdg" id="checkBdg" hidden></span></button>
+    <button class="barbtn" id="xferBtn" type="button" aria-label="Transférer les données" title="Transférer les données"></button>
     <button class="barbtn" id="palBtn" type="button" aria-label="Couleurs de l'application" title="Couleurs de l'application"></button>
     <span class="sync" id="sync" title="Chargement…" role="status" aria-label="Chargement…"></span>
   </div>
@@ -541,6 +542,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
     <button class="navitem" type="button" id="genStop" hidden><span class="ni" data-ic="close"></span>Arrêter la rédaction</button>
     <div class="railstat small" id="genMsg"></div>
     <button class="navitem" type="button" id="checkBtn"><span class="ni" data-ic="check"></span>Vérifier et actualiser<span class="count" id="nc-check"></span></button>
+    <button class="navitem" type="button" id="xferRail"><span class="ni" data-ic="swap"></span>Transférer les données</button>
     <button class="navitem" type="button" id="copyBtn"><span class="ni" data-ic="copy"></span>Copier en tableau</button>
     <div class="railstat small" id="copyMsg"></div>
   </nav>
@@ -631,6 +633,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
 <div class="viewer" id="viewer" hidden></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="camInput" class="fileinput" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input type="file" id="dataInput" class="fileinput" accept="application/json,.json" tabindex="-1" aria-hidden="true">
 <input type="file" id="pickInput" class="fileinput" accept="image/*" multiple tabindex="-1" aria-hidden="true">
 
 <script>
@@ -671,6 +674,7 @@ const UI = {
   home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z",
   sprout: "M6.05 8.05a7 7 0 0 0 0 9.9C7.42 19.32 9.21 20 11 20s3.58-.68 4.95-2.05C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05zm8.49 8.49A4.98 4.98 0 0 1 11 18c-.89 0-1.73-.25-2.48-.68.92-2.88 2.62-5.41 4.88-7.32-2.63 1.36-4.73 3.53-6.04 6.21A5.01 5.01 0 0 1 7.46 9.46C9.21 7.71 14.48 6.67 17.84 6.16c-.51 3.36-1.55 8.63-3.3 10.38z",
   palette: "M12 3a9 9 0 0 0 0 18c.8 0 1.5-.7 1.5-1.5 0-.4-.1-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z",
+  swap: "M7 7h11.2l-2.6-2.6L17 3l5 5-5 5-1.4-1.4 2.6-2.6H7V7zm10 10H5.8l2.6 2.6L7 21l-5-5 5-5 1.4 1.4L5.8 15H17v2z",
   left: "M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z", right: "M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z",
 };
 const ui = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 24}" height="${s || 24}" fill="currentColor" aria-hidden="true"><path d="${UI[k]}"/></svg>`;
@@ -2854,8 +2858,14 @@ var meSub = (pos, err) => { if (err && (err.code === 1 || err.code === 0) && !me
 function openGeoBlocked() {
   openSheet(S => {
     S.appendChild(el("h2", null, "Position indisponible"));
-    S.appendChild(el("p", "note alert", "claude.ai n'autorise pas l'accès au GPS dans ses pages, quel que soit le navigateur : le point bleu ne peut pas fonctionner ici."));
-    S.appendChild(el("p", "note", "Pour vous localiser sur le terrain : calez le plan avec 2 repères, puis utilisez « Ouvrir dans Plans » sur un arbre, ou exportez tout le verger vers Google Maps (bouton « Google Maps » sur le plan)."));
+    if (IN_CLAUDE) {
+      S.appendChild(el("p", "note alert", "claude.ai n'autorise pas l'accès au GPS dans ses pages, quel que soit le navigateur : le point bleu ne peut pas fonctionner ici."));
+      S.appendChild(el("p", "note", "Utilisez la version terrain : la même application, hors de claude.ai, où le GPS fonctionne. Exportez d'abord vos données ici, puis importez-les là-bas."));
+      const ft = el("div", "actions"); ft.append(fieldLink()); const xb = el("button", "btn", "Exporter les données"); xb.type = "button"; xb.onclick = () => { closeSheet(); exportData(); }; ft.append(xb); S.appendChild(ft);
+    } else {
+      S.appendChild(el("p", "note alert", "Le téléphone ne donne pas la position à cette page."));
+      S.appendChild(el("p", "note", "Autorisez la position pour ce site : dans Chrome, touchez l'icône à gauche de l'adresse, puis Autorisations, Position. Vérifiez aussi que la localisation du téléphone est activée."));
+    }
     const dg = el("div", "gpslive"); dg.appendChild(el("b", null, "Diagnostic")); const dl = el("div", "note", "Analyse…"); dg.appendChild(dl); S.appendChild(dg);
     geoDiag().then(t => dl.textContent = t);
     const rt = el("button", "btn green", "Réessayer"); rt.type = "button";
@@ -3211,6 +3221,99 @@ async function geoDiag() {
   if (geoBlocked && geoBlocked.message) out.push("Message : " + geoBlocked.message);
   return out.join(" ") || "Pas d'information détaillée disponible.";
 }
+
+/* ---------- Transfert des données (claude.ai <-> version terrain) ---------- */
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+const FIELD_URL = "https://peresremi-creator.github.io/Verger/";
+function fieldLink() { const a = el("a", "btn green", "Ouvrir la version terrain"); a.href = FIELD_URL; a.target = "_blank"; a.rel = "noopener"; return a; }
+async function blobPhoto(id) {
+  const r = await fetch(photoUrl(id)); if (!r.ok) throw new Error("photo " + r.status);
+  const b = await r.blob(); let d = await toDataUrl(b, 1200, 0.72);
+  if (d.length > 240000) d = await toDataUrl(b, 900, 0.6);
+  return d;
+}
+async function buildExport(withPhotos) {
+  const out = { app: "verger-mardore", version: 1, exporte: new Date().toISOString(), source: IN_CLAUDE ? "claude.ai" : location.host,
+    plantes: {}, fiches: Object.fromEntries(fiches), pepiniere: Object.fromEntries(pep), conseils: Object.fromEntries(conseils), reperes, photos: {} };
+  let lost = 0;
+  for (const [id, p] of plants) {
+    const q = { ...p };
+    if (withPhotos) {
+      const keep = [], map = {};
+      for (const ph of photosOf(p)) {
+        const sid = String(ph.id);
+        try {
+          if (sid.startsWith("db:")) { const k = sid.slice(3), d = photoData.get(k); if (!d) throw 0; out.photos[k] = { plantId: id, data: d, d: ph.d || "" }; keep.push(ph); map[sid] = sid; }
+          else { const k = "ax" + sid.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40); out.photos[k] = { plantId: id, data: await blobPhoto(sid), d: ph.d || "" }; keep.push({ ...ph, id: "db:" + k }); map[sid] = "db:" + k; }
+        } catch { lost++; }
+      }
+      q.photos = keep; if (q.cover) q.cover = map[String(q.cover)] || null;
+    } else { q.photos = []; q.cover = null; }
+    out.plantes[id] = q;
+  }
+  return { out, lost };
+}
+async function exportData(withPhotos = true) {
+  toast("Préparation de l'export…");
+  const { out, lost } = await buildExport(withPhotos);
+  const n = Object.keys(out.plantes).length;
+  const name = `verger-mardore-${isoToday()}.json`;
+  const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+  const msg = `${plural(n, "végétal exporté", "végétaux exportés")}` + (withPhotos ? ` · ${plural(Object.keys(out.photos).length, "photo", "photos")}` : "") + (lost ? ` · ${plural(lost, "photo illisible ignorée", "photos illisibles ignorées")}` : "");
+  if (dlApi) {
+    try { await dlApi.save({ filename: name, data: blob }); toast(msg); return; }
+    catch (e) { if (e && e.code === "declined") return; }
+  }
+  try { const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(msg); }
+  catch { toast("Export impossible dans cette vue."); }
+}
+async function importData(file) {
+  let d; try { d = JSON.parse(await file.text()); } catch { toast("Fichier illisible : choisissez un export du verger (.json)."); return; }
+  if (!d || d.app !== "verger-mardore" || typeof d.plantes !== "object") { toast("Ce fichier n'est pas un export du verger."); return; }
+  if (readOnly) { toast("Lecture seule : import impossible."); return; }
+  const P = Object.entries(d.plantes || {}), F = Object.entries(d.fiches || {}), S = Object.entries(d.pepiniere || {}), C = Object.entries(d.conseils || {}), PH = Object.entries(d.photos || {});
+  toast("Import en cours…");
+  let photoLost = 0;
+  for (const [k, v] of PH) {
+    if (!v || typeof v.data !== "string" || !v.data.startsWith("data:image/")) { photoLost++; continue; }
+    try {
+      if (photosCol) await photosCol.doc(k).set({ plantId: v.plantId || "", data: v.data, d: v.d || "" });
+      else localStorage.setItem("verger-photo-" + k, v.data);
+      photoData.set(k, v.data);
+    } catch { photoLost++; }
+  }
+  const lostKeys = new Set(PH.filter(([k]) => !photoData.has(k)).map(([k]) => "db:" + k));
+  for (const [id, p] of P) {
+    const q = { ...p, photos: photosOf(p).filter(ph => !lostKeys.has(String(ph.id))) };
+    if (q.cover && lostKeys.has(String(q.cover))) q.cover = null;
+    plants.set(id, q); if (col) { try { await col.doc(id).set(q); } catch { setStatus("Échec de l'enregistrement, réessayez.", true); return; } }
+  }
+  for (const [id, f] of F) { fiches.set(id, f); if (fichesCol) { try { await fichesCol.doc(id).set(f); } catch {} } }
+  for (const [id, b] of S) { pep.set(id, b); if (pepCol) { try { await pepCol.doc(id).set(b); } catch {} } }
+  for (const [id, c] of C) { conseils.set(id, c); if (conseilsCol) { try { await conseilsCol.doc(id).set(c); } catch {} } }
+  if (Array.isArray(d.reperes) && d.reperes.length) await saveReperes(d.reperes);
+  if (!col) { lsSave(); lsSaveF(); lsSaveP(); }
+  renderAll(); if (pageId) renderPage();
+  toast(`${plural(P.length, "végétal importé", "végétaux importés")}` + (S.length ? ` · ${plural(S.length, "semis", "semis")}` : "") + (photoLost ? ` · ${plural(photoLost, "photo non importée (stockage plein)", "photos non importées (stockage plein)")}` : ""));
+}
+function openXferSheet() {
+  openSheet(S => {
+    S.appendChild(el("h2", null, "Transférer les données"));
+    S.appendChild(el("p", "note", IN_CLAUDE
+      ? "Vous êtes sur la version claude.ai, partagée et synchronisée. Pour le GPS sur le terrain, utilisez la version terrain : exportez ici, puis importez le fichier là-bas."
+      : "Vous êtes sur la version terrain : le GPS fonctionne, mais les données restent dans ce téléphone. Importez l'export fait sur claude.ai, et exportez à votre retour pour le réimporter sur claude.ai."));
+    S.appendChild(el("p", "note", "L'import ajoute les éléments du fichier et remplace ceux qui existent déjà ici. Il ne supprime rien : un arbre supprimé d'un côté reste de l'autre."));
+    const ph = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.checked = true; ph.append(cb, el("span", null, "Inclure les photos (fichier plus lourd)")); S.appendChild(ph);
+    const act = el("div", "actions");
+    const ex = el("button", "btn green", "Exporter (.json)"); ex.type = "button"; ex.onclick = () => { closeSheet(); exportData(cb.checked); };
+    const im = el("button", "btn", "Importer un fichier"); im.type = "button"; im.disabled = readOnly; im.onclick = () => $("dataInput").click();
+    act.append(ex, im); S.appendChild(act);
+    if (IN_CLAUDE) { const ft = el("div", "actions"); ft.append(fieldLink()); S.appendChild(ft); }
+    const cl = el("button", "btn ghost", "Fermer"); cl.type = "button"; cl.onclick = closeSheet; S.appendChild(cl);
+  });
+}
+$("dataInput").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) { closeSheet(); importData(f); } };
+$("xferBtn").innerHTML = ui("swap"); $("xferBtn").onclick = openXferSheet; $("xferRail").onclick = openXferSheet;
 
 /* ---------- Palettes ---------- */
 const PALETTES = [
