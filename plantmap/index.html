@@ -949,6 +949,26 @@ ul.fl.evi li::before{background:var(--danger)}
 .pr-x{width:32px;height:32px;flex:0 0 32px;border:none;border-radius:10px;
   background:var(--panel2);color:var(--ink2);display:grid;place-items:center;padding:0}
 
+/* ---------- priorité et échéance ---------- */
+.tprio{display:inline-block;margin-bottom:5px;font-size:10.5px;font-weight:750;
+  letter-spacing:.4px;padding:4px 9px;border-radius:9px}
+.tprio.haute{background:#fae4e9;color:#9c1f42}
+.tprio.moyenne{background:#fbf0e6;color:#8a5a10}
+.tprio.basse{background:#e9f2e6;color:#2a6330}
+.tprio.attente{background:var(--panel2);color:var(--ink2)}
+.tquand.serre{color:#8a5a10;font-weight:700}
+.tquand.bloque{color:#9c1f42;font-weight:700}
+.tpourquoi{margin:9px 0 2px;font-size:13.5px;line-height:1.55;color:var(--ink);
+  border-left:3px solid var(--line);padding-left:11px}
+.tsummary .urg{color:#9c1f42}
+.fprio{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.flim{font-size:13.5px;font-weight:650;color:var(--ink)}
+.flim.serre{color:#8a5a10}
+.flim.bloque{color:#9c1f42}
+h4.fh.pou{color:var(--ink2)}
+.fpourquoi{margin:0 0 4px;font-size:14px;line-height:1.55;color:var(--ink);
+  border-left:3px solid var(--line);padding-left:12px}
+
 </style>
 </head>
 <body>
@@ -2309,87 +2329,118 @@ function familleDe(p) {
 const INTERVENTIONS = {
   pepins: [
     { id: 'taille-formation', t: 'Taille de formation', quand: 'jeune', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
-      c: "Les trois à quatre premières années, on construit la charpente : c'est elle qui portera l'arbre pendant cinquante ans. On ne cherche pas encore de fruits." },
+      c: "Les trois à quatre premières années, on construit la charpente : c'est elle qui portera l'arbre pendant cinquante ans. On ne cherche pas encore de fruits.",
+      crit: 2, pourquoi: "La charpente se construit dans les quatre premières années. Passé ce stade, un angle fermé ou un axe mal choisi ne se rattrape plus qu'en coupant gros." },
     { id: 'taille-hiver', t: 'Taille de fructification', quand: 'adulte', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
-      c: "Pommiers, poiriers et cognassiers se taillent en dormance, hors gel et hors fortes pluies. En climat froid, viser plutôt la fin d'hiver : les plaies cicatrisent à la reprise." },
+      c: "Pommiers, poiriers et cognassiers se taillent en dormance, hors gel et hors fortes pluies. En climat froid, viser plutôt la fin d'hiver : les plaies cicatrisent à la reprise.",
+      crit: 2, pourquoi: "Sans taille, l'arbre s'épuise en bois, la fructification s'éloigne du tronc et les fruits rapetissent. Le bois mort laissé en place entretient le chancre." },
     { id: 'eclaircissage', t: 'Éclaircissage des fruits', quand: 'adulte', du: [5, 25], au: [6, 30], saison: 'printemps',
-      c: "Ne garder que un à deux fruits par bouquet, une fois la chute physiologique de juin passée." },
+      c: "Ne garder que un à deux fruits par bouquet, une fois la chute physiologique de juin passée.",
+      crit: 2, pourquoi: "Un arbre surchargé fait de petits fruits et entre en alternance : il ne produira presque rien l'année suivante." },
     { id: 'taille-vert', t: 'Taille en vert', du: [7, 15], au: [9, 15], saison: 'ete',
-      c: "Sur formes palissées surtout : former les boutons à fruits et faire entrer la lumière. S'arrêter à l'aoûtement, quand les pousses brunissent." },
+      c: "Sur formes palissées surtout : former les boutons à fruits et faire entrer la lumière. S'arrêter à l'aoûtement, quand les pousses brunissent.",
+      crit: 1, pourquoi: "Fait entrer la lumière sur les fruits et calme la vigueur sans la relancer, ce que la taille d'hiver ne sait pas faire." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [9, 1], au: [10, 31], saison: 'automne',
-      c: "Le fruit mûr se détache quand on le bascule à l'horizontale, sans tirer." },
+      c: "Le fruit mûr se détache quand on le bascule à l'horizontale, sans tirer.",
+      crit: 2, pourquoi: "Cueilli trop tard, le fruit devient farineux et ne se garde pas ; tombé au sol, il est perdu et attire les ravageurs." },
     { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
-      c: "Argile et eau sur le tronc et les charpentières : limite les abris d'insectes et protège l'écorce des écarts de température." },
+      c: "Argile et eau sur le tronc et les charpentières : limite les abris d'insectes et protège l'écorce des écarts de température.",
+      crit: 1, pourquoi: "Protège l'écorce des écarts de température qui la fendillent, et prive les larves hivernantes de leurs abris." },
   ],
   noyaux: [
     { id: 'taille-apres-recolte', t: 'Taille après récolte', du: [8, 1], au: [9, 30], saison: 'ete', meteo: 'sec',
-      c: "Jamais en hiver : les Prunus cicatrisent mal au froid et les plaies ouvrent la porte à la gommose, au chancre et au monilia. Cerisier fin août à fin septembre, prunier mi-août à mi-septembre, abricotier fin août à début septembre." },
+      c: "Jamais en hiver : les Prunus cicatrisent mal au froid et les plaies ouvrent la porte à la gommose, au chancre et au monilia. Cerisier fin août à fin septembre, prunier mi-août à mi-septembre, abricotier fin août à début septembre.",
+      crit: 3, pourquoi: "C'est la seule fenêtre sûre de l'année. Une plaie ouverte en hiver sur un Prunus se referme mal : gommose, chancre bactérien, parfois la perte de la charpentière." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 1], au: [9, 15], saison: 'ete',
-      c: "Cerises de juin à juillet, abricots en juillet-août, prunes et mirabelles d'août à septembre." },
+      c: "Cerises de juin à juillet, abricots en juillet-août, prunes et mirabelles d'août à septembre.",
+      crit: 2, pourquoi: "Les fruits à noyau ne mûrissent plus après cueillette, et les fruits momifiés laissés sur l'arbre abritent le monilia jusqu'au printemps suivant." },
     { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
-      c: "Le badigeon remplace la taille d'hiver qu'on ne fait pas : il protège l'écorce sans ouvrir de plaie." },
+      c: "Le badigeon remplace la taille d'hiver qu'on ne fait pas : il protège l'écorce sans ouvrir de plaie.",
+      crit: 1, pourquoi: "Sur ces arbres qu'on ne taille pas en hiver, c'est la seule protection hivernale de l'écorce." },
   ],
   pecher: [
     { id: 'cloque-automne', t: 'Traitement cuprique, chute des feuilles', du: [10, 15], au: [11, 30], saison: 'automne', meteo: 'sec',
-      c: "Le traitement le plus important de l'année. Quand 50 à 75 % des feuilles sont tombées, sur bois nu, sans pluie dans les 48 h. Ramasser et détruire les feuilles tombées." },
+      c: "Le traitement le plus important de l'année. Quand 50 à 75 % des feuilles sont tombées, sur bois nu, sans pluie dans les 48 h. Ramasser et détruire les feuilles tombées.",
+      crit: 3, pourquoi: "Le champignon hiverne sous les écailles des bourgeons. Sans ce passage, les feuilles se déforment au printemps et aucun traitement ne les guérit : la récolte de l'année est jouée maintenant." },
     { id: 'cloque-printemps', t: 'Traitement cuprique, gonflement des bourgeons', du: [1, 20], au: [3, 5], saison: 'printemps', meteo: 'sec',
-      c: "Second passage avant l'ouverture des bourgeons. Après le débourrement, le cuivre brûle les jeunes feuilles : c'est la dernière fenêtre utile." },
+      c: "Second passage avant l'ouverture des bourgeons. Après le débourrement, le cuivre brûle les jeunes feuilles : c'est la dernière fenêtre utile.",
+      crit: 3, pourquoi: "Dernière occasion avant l'ouverture des bourgeons. Après, le cuivre brûle les jeunes feuilles au lieu de les protéger." },
     { id: 'taille-prefloraison', t: 'Taille de fin d\'hiver', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
-      c: "Le pêcher fructifie sur le bois de l'année : tailler au gonflement des bourgeons ou à la floraison, quand on distingue boutons à fleurs et boutons à bois." },
+      c: "Le pêcher fructifie sur le bois de l'année : tailler au gonflement des bourgeons ou à la floraison, quand on distingue boutons à fleurs et boutons à bois.",
+      crit: 2, pourquoi: "Le pêcher ne fructifie que sur le bois de l'année. Sans taille annuelle, la production s'éloigne du tronc et l'arbre se dégarnit par le bas, sans retour possible." },
     { id: 'taille-vert', t: 'Taille en vert', du: [6, 15], au: [8, 31], saison: 'ete',
-      c: "Supprimer les gourmands, aérer, découvrir les fruits. Dernière intervention fin août." },
+      c: "Supprimer les gourmands, aérer, découvrir les fruits. Dernière intervention fin août.",
+      crit: 1, pourquoi: "Découvre les fruits pour la couleur et le sucre, et calme les gourmands qui épuisent l'arbre." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [7, 15], au: [9, 10], saison: 'ete',
-      c: "Le pêcher ne mûrit plus après cueillette : récolter à pleine maturité, en plusieurs passages." },
+      c: "Le pêcher ne mûrit plus après cueillette : récolter à pleine maturité, en plusieurs passages.",
+      crit: 2, pourquoi: "La pêche ne mûrit plus une fois cueillie et ne se garde que quelques jours." },
   ],
   kaki: [
     { id: 'taille-legere', t: 'Taille légère de formation', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
-      c: "Le kaki fructifie sur les pousses de l'année issues du bois de l'an passé : une taille légère suffit, sans rabattre sévèrement." },
+      c: "Le kaki fructifie sur les pousses de l'année issues du bois de l'an passé : une taille légère suffit, sans rabattre sévèrement.",
+      crit: 2, pourquoi: "Le kaki fructifie sur les pousses de l'année nées du bois de l'an passé : une taille sévère supprime la récolte, une absence de taille laisse des rameaux qui cassent sous la charge." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [10, 20], au: [11, 30], saison: 'automne',
-      c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée." },
+      c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée.",
+      crit: 2, pourquoi: "Les variétés astringentes sont immangeables fermes ; laissées trop longtemps, les fruits éclatent ou nourrissent les oiseaux." },
   ],
   petitfruit: [
     { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
-      c: "Groseilliers, cassissiers et caseilliers fructifient sur le bois jeune : supprimer le bois de plus de trois ans, garder huit à dix branches vigoureuses." },
+      c: "Groseilliers, cassissiers et caseilliers fructifient sur le bois jeune : supprimer le bois de plus de trois ans, garder huit à dix branches vigoureuses.",
+      crit: 2, pourquoi: "Ces arbustes ne fructifient que sur le bois jeune. Sans renouvellement, la touffe vieillit et la récolte s'effondre en trois ou quatre ans." },
     { id: 'bouturage', t: 'Bouturage de bois sec', du: [11, 1], au: [12, 20], saison: 'automne',
-      c: "Rameaux de l'année, 20 à 25 cm, enterrés aux trois quarts dans un substrat drainant : la reprise est presque assurée." },
+      c: "Rameaux de l'année, 20 à 25 cm, enterrés aux trois quarts dans un substrat drainant : la reprise est presque assurée.",
+      crit: 1, pourquoi: "La fenêtre où la reprise est presque assurée, et le moyen le moins cher d'étendre la collection." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 15], au: [8, 10], saison: 'ete',
-      c: "Récolter par grappes entières, tôt le matin." },
+      c: "Récolter par grappes entières, tôt le matin.",
+      crit: 2, pourquoi: "Ces fruits ne se gardent pas : cueillis trop tard, ils éclatent ou fermentent sur pied." },
   ],
   framboise: [
     { id: 'taille-cannes', t: 'Taille des cannes', du: [2, 10], au: [3, 20], saison: 'printemps',
-      c: "Non remontantes : couper au ras les cannes qui ont fructifié, garder les jeunes. Remontantes : tout rabattre pour une seule récolte d'automne, ou garder les cannes pour deux récoltes." },
+      c: "Non remontantes : couper au ras les cannes qui ont fructifié, garder les jeunes. Remontantes : tout rabattre pour une seule récolte d'automne, ou garder les cannes pour deux récoltes.",
+      crit: 2, pourquoi: "Sans suppression des cannes épuisées, la touffe s'entasse, les fruits rapetissent et les maladies s'installent dans le bois mort." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [7, 1], au: [10, 5], saison: 'ete',
-      c: "Cueillir tous les deux jours en pleine production." },
+      c: "Cueillir tous les deux jours en pleine production.",
+      crit: 2, pourquoi: "La framboise mûre tombe seule en deux jours." },
   ],
   liane: [
     { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
-      c: "Vigne et kiwi se taillent après la chute des feuilles et avant le débourrement. Terminer avant la montée de sève, sinon la plante pleure. Éviter en dessous de −5 °C : le bois devient cassant." },
+      c: "Vigne et kiwi se taillent après la chute des feuilles et avant le débourrement. Terminer avant la montée de sève, sinon la plante pleure. Éviter en dessous de −5 °C : le bois devient cassant.",
+      crit: 2, pourquoi: "Sans taille, la vigne part en bois et ne fructifie plus. Taillée trop tard, elle pleure abondamment et s'affaiblit ; les plaies ouvertes laissent entrer l'esca." },
     { id: 'rognage', t: 'Rognage et palissage', du: [6, 1], au: [8, 31], saison: 'ete',
-      c: "Rentrer les pousses dans les fils, rogner au-dessus de la dernière grappe. S'arrêter fin août." },
+      c: "Rentrer les pousses dans les fils, rogner au-dessus de la dernière grappe. S'arrêter fin août.",
+      crit: 1, pourquoi: "Rentre les pousses dans les fils et expose les grappes : c'est ce qui fait la maturité et limite l'oïdium." },
   ],
   noix: [
     { id: 'taille-ete', t: "Taille de fin d'été", du: [7, 15], au: [9, 15], saison: 'ete', meteo: 'sec',
-      c: "Le noyer saigne abondamment s'il est taillé en hiver ou au printemps. Intervenir quand l'arbre est encore en feuilles, et finir assez tôt pour que les plaies cicatrisent avant le gel." },
+      c: "Le noyer saigne abondamment s'il est taillé en hiver ou au printemps. Intervenir quand l'arbre est encore en feuilles, et finir assez tôt pour que les plaies cicatrisent avant le gel.",
+      crit: 3, pourquoi: "La seule fenêtre où le noyer ne saigne pas. Taillé en hiver ou au printemps, il perd sa sève pendant des semaines et s'épuise durablement." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [9, 15], au: [10, 31], saison: 'automne',
-      c: "Ramasser au sol dès la chute, laver, puis sécher à plat, à l'ombre et à l'air." },
+      c: "Ramasser au sol dès la chute, laver, puis sécher à plat, à l'ombre et à l'air.",
+      crit: 2, pourquoi: "Une noix laissée au sol noircit et moisit en quelques jours ; mal séchée, l'amande rancit." },
   ],
   arbuste: [
     { id: 'taille-apres-fructification', t: 'Taille légère après fructification', du: [9, 1], au: [10, 31], saison: 'automne',
-      c: "Cornouillers, goumis, poivriers et goyaviers fructifient sur bois de deux ans : juste de quoi aérer et contenir." },
+      c: "Cornouillers, goumis, poivriers et goyaviers fructifient sur bois de deux ans : juste de quoi aérer et contenir.",
+      crit: 1, pourquoi: "Aère la touffe et contient l'encombrement sans sacrifier la récolte, qui se prépare sur le bois de deux ans." },
     { id: 'paillage', t: 'Paillage et compost au pied', du: [11, 1], au: [12, 31], saison: 'automne',
-      c: "Paillage épais avant les grands froids, dégagé du collet sur une largeur de main." },
+      c: "Paillage épais avant les grands froids, dégagé du collet sur une largeur de main.",
+      crit: 2, pourquoi: "Les racines de ces arbustes restent superficielles : sans paillage, elles souffrent du gel comme de la sécheresse." },
   ],
   aromatique: [
     { id: 'rabattage', t: 'Rabattage de printemps', du: [3, 15], au: [4, 20], saison: 'printemps',
-      c: "Lavandes, thyms, romarins et sauges se rabattent d'un tiers sur bois vivant. Jamais sur le vieux bois nu : il ne repart pas." },
+      c: "Lavandes, thyms, romarins et sauges se rabattent d'un tiers sur bois vivant. Jamais sur le vieux bois nu : il ne repart pas.",
+      crit: 2, pourquoi: "Sans rabattage annuel, la touffe se dégarnit par le centre et finit en vieux bois nu, qui ne repart jamais." },
     { id: 'taille-apres-floraison', t: 'Taille après floraison', du: [8, 1], au: [9, 20], saison: 'ete',
-      c: "Couper les hampes florales et reformer la boule, assez tôt pour que les pousses s'aoûtent avant l'hiver." },
+      c: "Couper les hampes florales et reformer la boule, assez tôt pour que les pousses s'aoûtent avant l'hiver.",
+      crit: 2, pourquoi: "Reformer la touffe avant l'hiver ; trop tard, les pousses tendres gèlent et la souche se dégarnit." },
   ],
   haie: [
     { id: 'taille-automne', t: "Taille d'automne", du: [9, 1], au: [10, 31], saison: 'automne',
-      c: "La meilleure fenêtre : les jeunes sont envolés, la pousse est terminée, les gelées ne sont pas là. La taille est interdite du 16 mars au 15 août sur les parcelles déclarées à la PAC, et déconseillée à tous sur cette période." },
+      c: "La meilleure fenêtre : les jeunes sont envolés, la pousse est terminée, les gelées ne sont pas là. La taille est interdite du 16 mars au 15 août sur les parcelles déclarées à la PAC, et déconseillée à tous sur cette période.",
+      crit: 2, pourquoi: "La meilleure fenêtre de l'année : les jeunes sont envolés, la pousse est finie et les gelées ne sont pas là. Au printemps, toute intervention dérange la nidification." },
     { id: 'taille-fin-hiver', t: 'Taille de fin d\'hiver', du: [2, 1], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
-      c: "Dernière fenêtre avant la nidification : terminer impérativement le 15 mars." },
+      c: "Dernière fenêtre avant la nidification : terminer impérativement le 15 mars.",
+      crit: 3, pourquoi: "Échéance ferme : au-delà du 15 mars la taille est interdite sur les parcelles déclarées à la PAC et dérange la nidification. La fenêtre suivante n'ouvre qu'en septembre." },
   ],
 };
 
@@ -2397,13 +2448,17 @@ const INTERVENTIONS = {
    et de son état : plantation, reprise, protection. */
 const COMMUN = [
   { id: 'plantation', t: 'Plantation', quand: 'prevu', du: [11, 15], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
-    c: "La fenêtre des racines nues : sol ressuyé, ni gelé ni détrempé. Planté avant les grands froids, l'arbre fait des racines tout l'hiver et démarre seul au printemps." },
+    c: "La fenêtre des racines nues : sol ressuyé, ni gelé ni détrempé. Planté avant les grands froids, l'arbre fait des racines tout l'hiver et démarre seul au printemps.",
+      crit: 3, pourquoi: "La fenêtre des racines nues. Planté hors saison, un arbre démarre mal ou ne reprend pas ; planté avant les grands froids, il fait des racines tout l'hiver." },
   { id: 'arrosage', t: 'Arrosage des jeunes plants', quand: 'jeune', siSec: true, du: [5, 15], au: [9, 15], saison: 'ete',
-    c: "Les deux premiers étés décident de la reprise. Un arrosage copieux et espacé fait plonger les racines ; un arrosage fréquent et léger les maintient en surface." },
+    c: "Les deux premiers étés décident de la reprise. Un arrosage copieux et espacé fait plonger les racines ; un arrosage fréquent et léger les maintient en surface.",
+      crit: 3, pourquoi: "Les deux premiers étés décident de la reprise. Un jeune plant qui manque d'eau en juillet ne se rattrape pas à l'automne." },
   { id: 'paillage-jeune', t: 'Paillage des jeunes plants', quand: 'jeune', du: [10, 15], au: [12, 31], saison: 'automne',
-    c: "Un paillage épais protège les racines jeunes, encore superficielles, du gel comme de la sécheresse." },
+    c: "Un paillage épais protège les racines jeunes, encore superficielles, du gel comme de la sécheresse.",
+      crit: 2, pourquoi: "Les racines jeunes sont superficielles : sans paillage, elles gèlent l'hiver et grillent l'été." },
   { id: 'protections', t: 'Vérifier protections et attaches', quand: 'jeune', du: [11, 1], au: [2, 28], saison: 'hiver',
-    c: "Avant l'hiver : tuteurs, liens qui étranglent, protections contre le gibier et les campagnols. C'est la cause de mortalité la plus bête." },
+    c: "Avant l'hiver : tuteurs, liens qui étranglent, protections contre le gibier et les campagnols. C'est la cause de mortalité la plus bête.",
+      crit: 3, pourquoi: "Un lien oublié étrangle le tronc en deux saisons, et un chevreuil ou un campagnol annèle un jeune arbre en une nuit. C'est la cause de mortalité la plus évitable." },
 ];
 
 /* Âge du sujet, d'après la date de plantation ; à défaut, son état. */
@@ -2518,9 +2573,12 @@ function construireTaches(now, meteo, faites) {
         meteo: ouverte ? conseilMeteo(iv, f, meteo) : null,
         stade: st,
       });
+      const der = out[out.length - 1];
+      der.an = analyse(der, meteo, now);
     });
   });
-  out.sort((a, b) => (a.ouverte === b.ouverte ? a.au - b.au : (a.ouverte ? -1 : 1)));
+  out.sort((a, b) => a.ouverte !== b.ouverte ? (a.ouverte ? -1 : 1)
+    : b.an.score - a.an.score || a.au - b.au);
   return out;
 }
 
@@ -2541,6 +2599,81 @@ async function basculerTache(t, fait) {
   rerenderTimer = setTimeout(() => renderTaches(), 1400);
 }
 
+
+/* ---- priorité et date limite ----
+   La météo n'est connue que sur sept jours : au-delà, la date limite reste
+   celle du calendrier, et on le dit. En deçà, on sait compter les jours qui
+   conviennent réellement, et c'est eux qui font la vraie échéance. */
+const HORIZON = 7;
+
+function jourConvient(iv, i, daily) {
+  if (!iv.meteo) return true;
+  const gel = daily.temperature_2m_min[i] != null && daily.temperature_2m_min[i] <= 0;
+  const mouille = daily.precipitation_sum[i] != null && daily.precipitation_sum[i] >= 1;
+  const lendemain = daily.precipitation_sum[i + 1] != null && daily.precipitation_sum[i + 1] >= 1;
+  if (iv.meteo === 'horsGel') return !gel;
+  if (iv.meteo === 'sec') return !mouille && !lendemain;
+  if (iv.meteo === 'douxEtSec') return !gel && !mouille;
+  return true;
+}
+
+function creneaux(iv, f, meteo, now) {
+  const d = meteo && meteo.daily;
+  if (!d || !d.time) return null;
+  const bons = [], mauvais = [];
+  d.time.forEach((t, i) => {
+    const j = new Date(t + 'T12:00:00');
+    if (j < f.du || j > f.au) return;
+    if (j.getTime() + JOUR < now.getTime()) return;
+    (jourConvient(iv, i, d) ? bons : mauvais).push(j);
+  });
+  return { bons, mauvais, couvert: d.time.length > 0 };
+}
+
+function analyse(t, meteo, now) {
+  const reste = Math.ceil((t.au - now) / JOUR);
+  const avant = Math.ceil((t.du - now) / JOUR);
+  const crit = t.iv.crit || 1;
+  const cr = t.ouverte ? creneaux(t.iv, { du: t.du, au: t.au }, meteo, now) : null;
+  const fermeBientot = reste <= HORIZON;
+  const aucunCreneau = !!(t.iv.meteo && cr && cr.bons.length === 0 && (cr.mauvais.length > 0));
+  const aujourdhui = !!(cr && cr.bons.length && cr.bons[0].toDateString() === now.toDateString());
+
+  let score = 0, limite = '', ton = 'calme';
+  if (!t.ouverte) {
+    limite = `Ouvre le ${fmtJour(t.du)}, dans ${avant} j`;
+  } else {
+    score = crit * 2;
+    if (fermeBientot) score += 3;
+    else if (reste <= 21) score += 1;
+    if (aucunCreneau && fermeBientot) score += 3;
+    if (aujourdhui) score += 1;
+
+    if (t.iv.meteo && cr) {
+      if (fermeBientot) {
+        if (cr.bons.length) {
+          const dernier = cr.bons[cr.bons.length - 1];
+          limite = `Dernier créneau favorable : ${fmtJour(dernier)}`;
+          ton = 'serre';
+        } else {
+          limite = `Aucun créneau favorable d'ici la fermeture, le ${fmtJour(t.au)}`;
+          ton = 'bloque';
+        }
+      } else {
+        limite = `Jusqu'au ${fmtJour(t.au)}, ${reste} j · météo connue sur 7 j`;
+      }
+    } else {
+      limite = fermeBientot ? `Ferme le ${fmtJour(t.au)}, dans ${reste} j` : `Jusqu'au ${fmtJour(t.au)}, ${reste} j`;
+      if (fermeBientot) ton = 'serre';
+    }
+  }
+  const niveau = !t.ouverte ? 'attente' : score >= 9 ? 'haute' : score >= 6 ? 'moyenne' : 'basse';
+  const etiquette = { haute: 'Priorité haute', moyenne: 'À programmer',
+    basse: 'Quand possible', attente: 'À venir' }[niveau];
+  return { score, niveau, etiquette, limite, ton, reste, avant,
+    creneaux: cr ? cr.bons.length : null, aucunCreneau };
+}
+
 /* ---- affichage : regroupé par intervention, pas par arbre ---- */
 let tachesCache = [];
 
@@ -2549,15 +2682,15 @@ function grouper(liste) {
   liste.forEach(t => {
     const cle = `${t.iv.id}|${t.iv.t}|${t.saison}`;
     if (!g.has(cle)) g.set(cle, { cle, iv: t.iv, saison: t.saison, du: t.du, au: t.au,
-      ouverte: t.ouverte, meteo: t.meteo, items: [] });
+      ouverte: t.ouverte, meteo: t.meteo, an: t.an, items: [] });
     const gr = g.get(cle);
     gr.items.push(t);
     if (t.du < gr.du) gr.du = t.du;
     if (t.au > gr.au) gr.au = t.au;
     if (t.meteo && !gr.meteo) gr.meteo = t.meteo;
   });
-  return [...g.values()].sort((a, b) =>
-    a.ouverte === b.ouverte ? a.au - b.au : (a.ouverte ? -1 : 1));
+  return [...g.values()].sort((a, b) => a.ouverte !== b.ouverte ? (a.ouverte ? -1 : 1)
+    : (b.an ? b.an.score : 0) - (a.an ? a.an.score : 0) || a.au - b.au);
 }
 
 async function renderTaches() {
@@ -2578,13 +2711,13 @@ async function renderTaches() {
   const ouverts = groupes.filter(g => g.ouverte);
   const aVenir = groupes.filter(g => !g.ouverte);
   const resteTotal = liste.filter(t => t.ouverte && !t.fait).length;
+  const hautes = ouverts.filter(g => g.an && g.an.niveau === 'haute').length;
 
   const bloc = g => {
     const faits = g.items.filter(t => t.fait).length, n = g.items.length;
     const tout = faits === n;
-    const quand = g.ouverte
-      ? `Jusqu'au ${fmtJour(g.au)}`
-      : `À partir du ${fmtJour(g.du)} · dans ${Math.ceil((g.du - now) / JOUR)} j`;
+    const an = g.an || { etiquette: '', niveau: 'basse', limite: '', ton: 'calme' };
+    const quand = an.limite;
     const meteo = g.ouverte && g.meteo
       ? `<span class="tmeteo ${g.meteo.ton}">${esc(g.meteo.texte)}</span>` : '';
     const lignes = g.items
@@ -2603,12 +2736,14 @@ async function renderTaches() {
     return `<section class="tgroup${tout ? ' tout' : ''}">
       <div class="thead">
         <div class="tinfo">
+          <span class="tprio ${an.niveau}">${esc(an.etiquette)}</span>
           <b>${esc(g.iv.t)}</b>
-          <small class="tquand">${esc(quand)}</small>
+          <small class="tquand ${an.ton}">${esc(quand)}</small>
         </div>
         <span class="tcount">${faits}/${n}</span>
       </div>
       ${meteo}
+      ${g.iv.pourquoi ? `<p class="tpourquoi">${esc(g.iv.pourquoi)}</p>` : ''}
       <p class="tconseil">${esc(g.iv.c)}</p>
       <div class="tplants">${lignes}</div>
       <button class="tall" data-all="${esc(g.cle)}" data-on="${tout ? '0' : '1'}">
@@ -2619,7 +2754,8 @@ async function renderTaches() {
   body.innerHTML =
     `<p class="tsummary">${resteTotal
       ? `<b>${resteTotal}</b> intervention${resteTotal > 1 ? 's' : ''} à faire en ce moment`
-      : 'Rien d\'urgent en ce moment'} · ${aVenir.length} à venir</p>` +
+      : 'Rien d\'urgent en ce moment'} · ${aVenir.length} à venir${
+      hautes ? ` · <b class="urg">${hautes} en priorité haute</b>` : ''}</p>` +
     (ouverts.length ? `<h3 class="tsec">En ce moment</h3>${ouverts.map(bloc).join('')}` : '') +
     (aVenir.length ? `<h3 class="tsec">À venir</h3>${aVenir.map(bloc).join('')}` : '');
 
@@ -2685,9 +2821,13 @@ function ouvrirFiche(cle) {
       <b>${esc(p.nom)}</b>
       <small>${esc([p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · '))}</small>
     </div></div>
-    <p class="ffen">${t.ouverte ? `Fenêtre ouverte jusqu'au ${fmtJour(t.au)}` : `Fenêtre du ${fmtJour(t.du)} au ${fmtJour(t.au)}`}</p>
+    <div class="fprio"><span class="tprio ${t.an.niveau}">${esc(t.an.etiquette)}</span>
+      <span class="flim ${t.an.ton}">${esc(t.an.limite)}</span></div>
+    ${t.an.creneaux != null && t.ouverte && t.iv.meteo
+      ? `<p class="fcal">${t.an.creneaux} jour(s) favorable(s) dans les 7 jours de prévision.</p>` : ''}
     ${calage}
     ${t.meteo ? `<span class="tmeteo ${t.meteo.ton}">${esc(t.meteo.texte)}</span>` : ''}
+    ${t.iv.pourquoi ? `<h4 class="fh pou">Pourquoi</h4><p class="fpourquoi">${esc(t.iv.pourquoi)}</p>` : ''}
     <p class="fintro">${esc(t.iv.c)}</p>
     ${f && f.special ? `<p class="fspecial">${esc(f.special)}</p>` : ''}
     ${f ? liste("Points d'attention", f.att, 'att') : ''}
