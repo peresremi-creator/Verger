@@ -18,6 +18,11 @@ téléphone, et n'en sortent jamais : il n'y a pas de serveur. Le bouton
 ⚙️ → *Importer* relit — c'est aussi par là qu'on charge un inventaire existant,
 depuis un fichier que l'on garde privé.
 
+*Importer* accepte aussi un export de l'application Verger (le dossier parent) :
+les végétaux relevés au GPS gardent leur position mesurée, et ceux placés sur la
+photo aérienne sont géoréférencés avec les mêmes repères de calage, au centimètre.
+Photos, variétés, états et journaux suivent.
+
 ## Fonctions
 
 - Fonds : ortho IGN, satellite Esri, plan IGN, OpenStreetMap, calque cadastral,

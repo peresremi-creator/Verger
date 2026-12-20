@@ -1,13 +1,13 @@
-# Verger — Plan de plantation Mardore
+# Verger — Plan de plantation
 
-Application web d'une seule page pour suivre le verger et le jardin de Mardore.
+Application web d'une seule page pour suivre un verger et un jardin.
 Elle est publiée comme Artifact claude.ai :
 https://claude.ai/artifact/2BuEy32W5Dd3vWg3R51XeK
 
 ## Contenu
 
 - `index.html` : la page complète (HTML, CSS et JavaScript en ligne).
-- `assets/parcelle.jpg` : photo aérienne de la parcelle (847 × 552) qui sert de fond à la carte.
+- `assets/fond.svg` : fond neutre affiché tant qu'aucune photo aérienne n'a été importée.
 
 ## Fonctions
 
@@ -20,9 +20,12 @@ https://claude.ai/artifact/2BuEy32W5Dd3vWg3R51XeK
 
 ## Données
 
-Les données vivent dans la base partagée de l'Artifact (collections `plantes`, `fiches`,
-`photos`, `pepiniere`, `conseils`, `reglages`), pas dans ce dépôt.
-Le dépôt ne contient que le code de la page.
+Le dépôt ne contient que le code : aucune parcelle, aucune coordonnée, aucun inventaire.
+
+La photo aérienne qui sert de fond n'est pas publiée. Elle s'importe une fois depuis
+l'application (« Transférer les données » → *Fond de plan*) et reste dans le navigateur.
+Les plantes, fiches et photos vivent dans la base de l'Artifact sur claude.ai, et dans
+le navigateur du téléphone sur la version terrain.
 
 ## Version terrain (GPS)
 
@@ -39,5 +42,10 @@ Activation (une fois) : Settings → Pages → « Deploy from a branch », branc
 
 ## Publier une nouvelle version
 
-Republier `index.html` sur l'URL de l'Artifact ci-dessus, avec `assets/parcelle.jpg`
-dans les fichiers joints (chemin publié `assets/parcelle.jpg`).
+Republier `index.html` sur l'URL de l'Artifact ci-dessus. Le fond de plan n'est pas
+un fichier joint : il s'importe depuis l'application.
+
+## Plantmap
+
+Le dossier `plantmap/` contient une seconde application, installable sur Android :
+https://peresremi-creator.github.io/Verger/plantmap/

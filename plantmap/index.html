@@ -1627,9 +1627,130 @@ async function exportData() {
   toast('Sauvegarde exportée');
 }
 
+/* ---------------------------- import Verger ----------------------------
+   Reprend un export de l'application Verger : les arbres placés sur la photo
+   aérienne sont géoréférencés avec les mêmes repères de calage qu'elle, et
+   les arbres relevés au GPS gardent leur position mesurée. */
+const VERGER_IMG_W = 847, VERGER_IMG_H = 552, RT = 6371008.8, RAD = Math.PI / 180;
+const VERGER_CAT = { fruitier: 'arbre', arbre: 'canopee', arbuste: 'petitfruit', vivace: 'vivace',
+  aromatique: 'aromatique', grimpante: 'liane', autre: 'arbuste' };
+const VERGER_ETAT = { vigoureux: 'vivant', bon: 'vivant', moyen: 'vivant',
+  faible: 'souffre', malade: 'souffre', mort: 'mort' };
+
+function vergerFit(d, plantes) {
+  const pts = (Array.isArray(d.reperes) ? d.reperes : [])
+    .filter(q => q && isFinite(q.lat) && isFinite(q.lng) && isFinite(q.x) && isFinite(q.y) && !q.skip)
+    .map(q => ({ x: q.x, y: q.y, lat: q.lat, lng: q.lng }));
+  Object.values(plantes).forEach(p => {
+    if (p && p.gps && isFinite(p.gps.lat) && isFinite(p.gps.lng) && isFinite(p.x) && isFinite(p.y))
+      pts.push({ x: p.x, y: p.y, lat: p.gps.lat, lng: p.gps.lng });
+  });
+  const n = pts.length;
+  if (n < 2) return null;
+  const LAT0 = pts.reduce((a, p) => a + p.lat, 0) / n, LNG0 = pts.reduce((a, p) => a + p.lng, 0) / n;
+  const kx = RT * Math.cos(LAT0 * RAD);
+  const toM = (lat, lng) => [(lng - LNG0) * RAD * kx, (lat - LAT0) * RAD * RT];
+  const Z = pts.map(p => [p.x * VERGER_IMG_W, -p.y * VERGER_IMG_H]), W = pts.map(p => toM(p.lat, p.lng));
+  const zc = [0, 0], wc = [0, 0];
+  Z.forEach(z => { zc[0] += z[0] / n; zc[1] += z[1] / n; });
+  W.forEach(w => { wc[0] += w[0] / n; wc[1] += w[1] / n; });
+  let nr = 0, ni = 0, den = 0;
+  for (let i = 0; i < n; i++) {
+    const zr = Z[i][0] - zc[0], zi = Z[i][1] - zc[1], wr = W[i][0] - wc[0], wi = W[i][1] - wc[1];
+    nr += wr * zr + wi * zi; ni += wi * zr - wr * zi; den += zr * zr + zi * zi;
+  }
+  if (den < 400) return null;
+  const a = [nr / den, ni / den];
+  const b = [wc[0] - (a[0] * zc[0] - a[1] * zc[1]), wc[1] - (a[0] * zc[1] + a[1] * zc[0])];
+  return (x, y) => {
+    const zr = x * VERGER_IMG_W, zi = -y * VERGER_IMG_H;
+    const e = a[0] * zr - a[1] * zi + b[0], nn = a[0] * zi + a[1] * zr + b[1];
+    return { lat: LAT0 + nn / RT / RAD, lng: LNG0 + e / kx / RAD };
+  };
+}
+
+function vergerNotes(p) {
+  const out = [];
+  if (p.note) out.push(String(p.note).trim());
+  if (p.forme) out.push('Forme : ' + p.forme);
+  if (p.annee) out.push('Plantée en ' + p.annee);
+  const j = p.journal;
+  if (Array.isArray(j)) j.forEach(e => {
+    if (!e) return;
+    const t = e.t || e.texte || e.note || '';
+    if (t) out.push((e.d ? e.d + ' — ' : '') + t);
+  });
+  return out.join('\n').slice(0, 4000);
+}
+
+async function importVerger(d) {
+  const plantes = d.plantes || {};
+  const ids = Object.keys(plantes);
+  if (!ids.length) { toast('Cet export Verger ne contient aucun végétal'); return; }
+  const fit = vergerFit(d, plantes);
+  let gps = 0, calees = 0, sansPos = 0;
+  const convertis = [];
+  for (const id of ids) {
+    const p = plantes[id] || {};
+    let lat = null, lng = null;
+    if (p.gps && isFinite(p.gps.lat) && isFinite(p.gps.lng)) { lat = p.gps.lat; lng = p.gps.lng; gps++; }
+    else if (fit && isFinite(p.x) && isFinite(p.y)) { const g = fit(p.x, p.y); lat = g.lat; lng = g.lng; calees++; }
+    else sansPos++;
+    convertis.push({
+      id: 'verger-' + id, nom: p.nom || 'Sans nom', espece: p.latin || p.espece || '',
+      variete: p.variete || '', strate: VERGER_CAT[p.cat] || 'arbuste',
+      etat: VERGER_ETAT[String(p.etat || '').toLowerCase()] || 'vivant',
+      date: p.datePlantation || '', hauteur: p.hauteur || '', origine: p.origine || p.pepiniere || '',
+      notes: vergerNotes(p), photos: [],
+      lat: lat == null ? null : lat, lng: lng == null ? null : lng,
+      createdAt: Date.now(), source: 'verger',
+    });
+  }
+  const placees = convertis.filter(p => typeof p.lat === 'number');
+  if (!placees.length) { toast("Aucune position exploitable : l'export ne contient ni GPS ni repères de calage", 5000); return; }
+
+  const n = ids.length;
+  const resume = `Importer ${n} végétaux depuis Verger ?\n` +
+    `${gps} relevés au GPS, ${calees} calés sur la photo aérienne` +
+    (sansPos ? `, ${sansPos} sans position (ignorés)` : '') + '.';
+  if (!await ask(resume, 'Importer')) return;
+
+  // photos : les données du fichier deviennent des images dans le téléphone
+  const byPlant = {};
+  for (const [k, ph] of Object.entries(d.photos || {})) {
+    if (!ph || !ph.data || !ph.plantId) continue;
+    try {
+      const blob = await (await fetch(ph.data)).blob();
+      const pid = uid();
+      await DB.put('photos', { id: pid, blob });
+      (byPlant['verger-' + ph.plantId] ||= []).push(pid);
+    } catch (e) { /* photo illisible : on continue */ }
+  }
+  const keep = convertis.filter(p => typeof p.lat === 'number');
+  keep.forEach(p => { p.photos = byPlant[p.id] || []; delete p.source; });
+  try { await DB.putMany('plants', keep); }
+  catch (e) { toast("Enregistrement impossible : stockage du téléphone saturé ?", 5000); return; }
+
+  const cLat = keep.reduce((a, p) => a + p.lat, 0) / keep.length;
+  const cLng = keep.reduce((a, p) => a + p.lng, 0) / keep.length;
+  settings = { ...settings, lat: cLat, lon: cLng, zoom: 19 };
+  saveSettings();
+  plants = await DB.all('plants');
+  // les végétaux sont enregistrés : un incident d'affichage ne doit pas les perdre
+  try { map.setView([cLat, cLng], 19); } catch (e) { /* vue non recentrée */ }
+  try { drawMarkers(); renderList(); loadSettingsForm(); closeSheet('sheetMenu'); }
+  catch (e) { toast('Import terminé — rouvrez l’application pour rafraîchir l’affichage', 5000); }
+  const nPhotos = Object.values(byPlant).reduce((a, v) => a + v.length, 0);
+  toast(`${keep.length} végétaux importés de Verger` + (nPhotos ? ` · ${nPhotos} photos` : ''), 5200);
+}
+
 async function importData(file) {
+  let d;
+  try { d = JSON.parse(await file.text()); }
+  catch (e) { toast('Fichier illisible : attendu une sauvegarde Plantmap ou un export Verger'); return; }
+  // les deux formats ont leur propre chemin, pour que l'erreur signalée soit la bonne
+  if (String(d.app || '').startsWith('verger')) { await importVerger(d); return; }
   try {
-    const d = JSON.parse(await file.text());
     if (d.app !== 'plantmap' || !Array.isArray(d.plants)) throw new Error('format');
     if (!await ask(`Importer ${d.plants.length} plante(s) ? Les fiches existantes portant le même identifiant seront remplacées.`, 'Importer')) return;
     for (const ph of (d.photos || [])) {
@@ -1640,7 +1761,7 @@ async function importData(file) {
     plants = await DB.all('plants');
     drawMarkers(); renderList(); loadSettingsForm();
     toast(`${d.plants.length} plante(s) importée(s)`);
-  } catch (e) { toast('Fichier de sauvegarde illisible'); }
+  } catch (e) { toast('Fichier illisible : attendu une sauvegarde Plantmap ou un export Verger'); }
 }
 
 /* ---------------------------- inventaire personnel ---------------------------- */

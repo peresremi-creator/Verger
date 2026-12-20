@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="847" height="552" viewBox="0 0 847 552">
+  <defs><pattern id="g" width="48" height="48" patternUnits="userSpaceOnUse">
+    <path d="M48 0H0v48" fill="none" stroke="#cfd6cd" stroke-width="1"/></pattern></defs>
+  <rect width="847" height="552" fill="#e8ece6"/>
+  <rect width="847" height="552" fill="url(#g)"/>
+  <g font-family="system-ui,sans-serif" text-anchor="middle" fill="#6d7a6d">
+    <text x="423" y="262" font-size="26">Aucun fond de plan</text>
+    <text x="423" y="296" font-size="15">Transférer les données → Fond de plan (image)</text>
+  </g>
+</svg>

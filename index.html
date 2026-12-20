@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Plan de plantation Mardore</title>
+<title>Plan de plantation</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -506,7 +506,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
 <header class="appbar">
   <div class="brand">
     <span class="logo" id="logo"></span>
-    <span class="txt"><b>Mon verger</b><div class="sub">Parcelle D 665 · Thizy-les-Bourgs · 650 m</div></span>
+    <span class="txt"><b>Mon verger</b><div class="sub">Plan de plantation</div></span>
   </div>
   <form class="searchbox" id="searchForm" role="search">
     <input id="q" type="search" placeholder="Rechercher un arbre, une variété…" aria-label="Rechercher">
@@ -568,7 +568,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
           <div class="player">
             <div class="viewport" id="viewport">
               <div class="stage" id="stage">
-                <img id="photo" alt="Photo aérienne de la parcelle avec limites cadastrales" src="assets/parcelle.jpg">
+                <img id="photo" alt="Photo aérienne de la parcelle avec limites cadastrales" src="assets/fond.svg">
                 <div id="markers"></div>
               </div>
             </div>
@@ -589,7 +589,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
             <div class="placecard" id="placeCard" hidden></div>
             <div class="banner glass" id="banner" hidden><span id="bannerText"></span><button class="btn sm" id="bannerCancel" type="button">Annuler</button></div>
           </div>
-          <div class="maptitle">Parcelle D 665 · Thizy-les-Bourgs</div>
+          <div class="maptitle">Plan de la parcelle</div>
           <div class="mapmeta" id="mapmeta"></div>
         </div>
         <div class="upnext">
@@ -634,6 +634,7 @@ body.mapfull .toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
 <div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="camInput" class="fileinput" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
 <input type="file" id="dataInput" class="fileinput" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+<input type="file" id="fondInput" class="fileinput" accept="image/*" tabindex="-1" aria-hidden="true">
 <input type="file" id="pickInput" class="fileinput" accept="image/*" multiple tabindex="-1" aria-hidden="true">
 
 <script>
@@ -649,7 +650,22 @@ const CATS = [
 const catOf = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
 const FORMES = ["", "Haute-tige", "Demi-tige", "Basse-tige", "Gobelet", "Palmette / espalier", "Cépée", "Buisson", "Têtard", "Autre"];
 const ETATS = ["", "Vigoureux", "Bon", "Moyen", "Faible", "Malade", "Mort"];
-const LS_KEY = "plan-plantation-mardore";
+const LS_KEY = "plan-plantation-jardin";
+/* Les données déjà enregistrées sous l'ancienne clé sont reprises une fois,
+   pour ne rien perdre en renommant. */
+(function migrateLS() {
+  try {
+    if (localStorage.getItem(LS_KEY) != null) return;
+    const PREFIX = "plan-plantation-", all = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k) all.push(k); }
+    const legacy = all.filter(k => k.startsWith(PREFIX) && !k.startsWith(LS_KEY));
+    if (!legacy.length) return;
+    const OLD = legacy[0].split("-").slice(0, 3).join("-");
+    legacy.filter(k => k.startsWith(OLD)).forEach(k => {
+      const v = localStorage.getItem(k); if (v != null) localStorage.setItem(LS_KEY + k.slice(OLD.length), v);
+    });
+  } catch {}
+})();
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const MOIS_C = ["J","F","M","A","M","J","J","A","S","O","N","D"];
 const TODAY = new Date(), TODAY_M = TODAY.getMonth() + 1, YEAR = TODAY.getFullYear();
@@ -2070,7 +2086,7 @@ $("copyBtn").onclick = async () => {
 
 /* ---------- Rédaction IA ---------- */
 function fichePrompt(p) {
-  return `Tu es un arboriculteur et jardinier expert en permaculture. Rédige la fiche de suivi saisonnier d'un végétal planté dans un jardin-forêt à Thizy-les-Bourgs (Haut-Beaujolais, Rhône, France).
+  return `Tu es un arboriculteur et jardinier expert en permaculture. Rédige la fiche de suivi saisonnier d'un végétal planté dans un jardin-forêt de moyenne montagne, en France.
 Conditions du site : environ 650 m d'altitude, climat semi-montagnard (hivers froids, gelées possibles d'octobre à mi-mai), sol granitique acide et filtrant. Décale le calendrier de 2 à 3 semaines par rapport à la plaine (environ 3,8 jours de retard par 100 m).
 Exigence de fiabilité : n'écris que des informations horticoles bien établies pour cette espèce. Respecte les règles propres à l'espèce (par exemple les Prunus se taillent en été, pas en hiver). Si tu n'es pas sûr d'une date ou d'une pratique, laisse la liste vide ou l'action absente plutôt que d'inventer. Si le nom ne correspond à aucun végétal connu, mets "resume" à "Végétal non reconnu : précisez l'espèce." et laisse tout le reste vide.
 
@@ -2512,7 +2528,7 @@ async function askGardener(q) {
   const id = "q" + Date.now().toString(36);
   const doc = { q, a: "", ts: new Date().toISOString() };
   conseils.set(id, doc); filFilter = "all"; renderAll();
-  const prompt = `Tu es un jardinier expérimenté en arboriculture fruitière et en permaculture. Réponds à la question d'un particulier qui cultive un jardin-forêt à Thizy-les-Bourgs (Haut-Beaujolais, Rhône) : environ 650 m d'altitude, hivers froids, gelées possibles d'octobre à mi-mai, sol granitique acide et filtrant. Nous sommes en ${MOIS[TODAY_M - 1]} ${YEAR}.
+  const prompt = `Tu es un jardinier expérimenté en arboriculture fruitière et en permaculture. Réponds à la question d'un particulier qui cultive un jardin-forêt à votre secteur : environ 650 m d'altitude, hivers froids, gelées possibles d'octobre à mi-mai, sol granitique acide et filtrant. Nous sommes en ${MOIS[TODAY_M - 1]} ${YEAR}.
 Végétaux plantés : ${gardenContext() || "aucun pour l'instant"}.
 Semis et boutures en cours : ${sortedPep(pepActive).map(([, b]) => pepTitle(b) + " (" + pepStatusLabel(b) + ")").join(", ") || "aucun"}.
 
@@ -2732,7 +2748,7 @@ function drawCheck(S) {
 }
 
 function profilPrompt(p) {
-  return `Tu es un pépiniériste et arboriculteur expert. Donne les caractéristiques de ce végétal pour un jardin-forêt à Thizy-les-Bourgs (Haut-Beaujolais, Rhône) : environ 650 m d'altitude, hivers froids, gelées jusqu'à mi-mai, sol granitique acide et filtrant.
+  return `Tu es un pépiniériste et arboriculteur expert. Donne les caractéristiques de ce végétal pour un jardin-forêt à votre secteur : environ 650 m d'altitude, hivers froids, gelées jusqu'à mi-mai, sol granitique acide et filtrant.
 Végétal : ${p.nom}${p.variete ? " — variété : " + p.variete : ""}.
 N'écris que des informations horticoles bien établies ; si tu n'es pas sûr d'un champ, laisse-le vide. Textes courts en français (12 mots maximum par champ).
 Réponds uniquement avec un objet JSON de la forme {${PROFIL_JSON}}.`;
@@ -2742,7 +2758,7 @@ Réponds uniquement avec un objet JSON de la forme {${PROFIL_JSON}}.`;
    Le plan est une capture d'écran sans coordonnées : on le cale à partir des arbres
    dont on a relevé la position GPS sur place (au moins 2, idéalement 3 ou plus, éloignés).
    Calage = similitude (échelle + rotation + translation) ajustée aux moindres carrés. */
-var IMG_W = 847, IMG_H = 552, LAT0 = 46.059201, LNG0 = 4.348769, RT = 6371008.8, RAD = Math.PI / 180;
+var IMG_W = 847, IMG_H = 552, LAT0 = 46.6, LNG0 = 2.5, RT = 6371008.8, RAD = Math.PI / 180;
 var geoWatch = null, mePos = null, meOn = false, heading = null, oriOn = false;
 var geoSubs = new Set();
 function hasGps(p) { return !!(p && p.gps && isFinite(p.gps.lat) && isFinite(p.gps.lng)); }
@@ -2773,6 +2789,11 @@ function calib() {
   const key = pts.map(([id, p]) => id + p.x + p.y + p.gps.lat + p.gps.lng).join("|");
   if (key === calibKey) return calibCache; calibKey = key; calibCache = null;
   if (pts.length < 2) return null;
+  /* L'origine du repère métrique est déduite des points de calage eux-mêmes :
+     aucune coordonnée n'a besoin de figurer dans le code, et le calcul reste
+     centré sur la parcelle, donc plus précis. */
+  { let la = 0, ln = 0; pts.forEach(([, p]) => { la += p.gps.lat; ln += p.gps.lng; });
+    LAT0 = la / pts.length; LNG0 = ln / pts.length; }
   const Z = pts.map(([, p]) => [p.x * IMG_W, -p.y * IMG_H]), W = pts.map(([, p]) => toM(p.gps.lat, p.gps.lng));
   const n = pts.length, zc = [0, 0], wc = [0, 0];
   Z.forEach(z => { zc[0] += z[0] / n; zc[1] += z[1] / n; }); W.forEach(w => { wc[0] += w[0] / n; wc[1] += w[1] / n; });
@@ -2983,7 +3004,7 @@ function openGpsSheet(id) {
     const no = el("button", "btn ghost", "Annuler"); no.type = "button"; no.onclick = () => { geoUnsub(sub); closeSheet(); };
     act.append(ok, no); S.appendChild(act);
     const det = el("details", "manual"); det.appendChild(el("summary", null, "Ou saisir les coordonnées à la main"));
-    const mi = el("input", "input"); mi.placeholder = "46.059201, 4.348769"; mi.inputMode = "decimal";
+    const mi = el("input", "input"); mi.placeholder = "45.123456, 4.567890"; mi.inputMode = "decimal";
     const mb = el("button", "btn sm", "Utiliser ces coordonnées"); mb.type = "button";
     const gm = el("a", "btn sm", "Ouvrir Google Maps (satellite)"); gm.href = gmapsHere(p); gm.target = "_blank"; gm.rel = "noopener";
     det.append(el("p", "note", "Dans Google Maps en vue satellite, appuyez longuement sur l'arbre : ses coordonnées s'affichent en haut, touchez-les pour les copier, puis collez-les ici."), gm, mi, mb);
@@ -2991,7 +3012,7 @@ function openGpsSheet(id) {
     const pk = el("button", "btn", "Choisir l'emplacement sur le plan"); pk.type = "button";
     pk.onclick = () => { geoUnsub(sub); closeSheet(); pickOnPlan(id); };
     S.insertBefore(pk, det);
-    mb.onclick = () => { const g = parseLL(mi.value); if (!g) { toast("Coordonnées non reconnues. Exemple : 46.059201, 4.348769"); return; } save({ ...g, acc: null, n: 0, manual: true }); };
+    mb.onclick = () => { const g = parseLL(mi.value); if (!g) { toast("Coordonnées non reconnues. Exemple : 45.123456, 4.567890"); return; } save({ ...g, acc: null, n: 0, manual: true }); };
     const avg = () => { const use = samples.filter(s => s.acc <= Math.max(best * 1.6, best + 3)).slice(-12); let W = 0, la = 0, ln = 0; use.forEach(s => { const w = 1 / (s.acc * s.acc); W += w; la += s.lat * w; ln += s.lng * w; }); return { lat: la / W, lng: ln / W, acc: Math.max(best / Math.sqrt(use.length), best * 0.6), n: use.length }; };
     function sub(pos, err) {
       if ($("sheet").hidden || $("sheet").dataset.kind !== "gps") { geoUnsub(sub); return; }
@@ -3040,12 +3061,12 @@ function openRepereSheet(pos, idx) {
     S.appendChild(el("p", "note", "Ouvrez Google Maps en vue satellite, retrouvez exactement le même point (coin de bâtiment, angle de clôture, croisement de chemins), appuyez longuement dessus, touchez les coordonnées affichées pour les copier, puis collez-les ici."));
     const gm = el("a", "btn sm", "Ouvrir Google Maps (satellite)"); gm.href = `https://www.google.com/maps/@${LAT0},${LNG0},19z/data=!3m1!1e3`; gm.target = "_blank"; gm.rel = "noopener"; gm.style.alignSelf = "flex-start";
     const nm = el("input", "input"); nm.placeholder = "Nom du repère (ex. coin nord de la maison)"; nm.value = cur ? cur.nom || "" : "";
-    const ll = el("input", "input"); ll.placeholder = "46.059201, 4.348769"; ll.inputMode = "decimal"; ll.value = cur ? cur.lat + ", " + cur.lng : "";
+    const ll = el("input", "input"); ll.placeholder = "45.123456, 4.567890"; ll.inputMode = "decimal"; ll.value = cur ? cur.lat + ", " + cur.lng : "";
     S.append(gm, fieldEl("rp-nom", "Nom", nm), fieldEl("rp-ll", "Coordonnées GPS", ll));
     const act = el("div", "actions");
     const ok = el("button", "btn green", "Enregistrer le repère"); ok.type = "button";
     ok.onclick = async () => {
-      const g = parseLL(ll.value); if (!g) { toast("Coordonnées non reconnues. Exemple : 46.059201, 4.348769"); return; }
+      const g = parseLL(ll.value); if (!g) { toast("Coordonnées non reconnues. Exemple : 45.123456, 4.567890"); return; }
       const before = calib(); const list = reperes.slice();
       const r = { x: +(cur ? cur.x : pos.x).toFixed(5), y: +(cur ? cur.y : pos.y).toFixed(5), lat: g.lat, lng: g.lng, nom: nm.value.trim() || "Repère " + (list.length + 1) };
       if (cur) list[idx] = r; else list.push(r);
@@ -3181,7 +3202,7 @@ async function exportGmaps() {
   const rows = csvRows(); if (rows.length < 2) { toast("Aucun arbre n'a encore de coordonnées : calez d'abord le plan."); return; }
   const csv = toCsv(rows);
   if (dlApi) {
-    try { await dlApi.save({ filename: "verger-mardore.csv", data: new Blob([csv], { type: "text/csv" }) }); toast(`${plural(rows.length - 1, "point exporté", "points exportés")}`); return; }
+    try { await dlApi.save({ filename: "verger-verger.csv", data: new Blob([csv], { type: "text/csv" }) }); toast(`${plural(rows.length - 1, "point exporté", "points exportés")}`); return; }
     catch (e) { if (e && e.code === "declined") return; }
   }
   try { await navigator.clipboard.writeText(csv.slice(1)); toast("Fichier copié : collez-le dans un fichier .csv"); } catch { toast("Export impossible dans cette vue."); }
@@ -3233,7 +3254,7 @@ async function blobPhoto(id) {
   return d;
 }
 async function buildExport(withPhotos) {
-  const out = { app: "verger-mardore", version: 1, exporte: new Date().toISOString(), source: IN_CLAUDE ? "claude.ai" : location.host,
+  const out = { app: "verger", version: 1, exporte: new Date().toISOString(), source: IN_CLAUDE ? "claude.ai" : location.host,
     plantes: {}, fiches: Object.fromEntries(fiches), pepiniere: Object.fromEntries(pep), conseils: Object.fromEntries(conseils), reperes, photos: {} };
   let lost = 0;
   for (const [id, p] of plants) {
@@ -3257,7 +3278,7 @@ async function exportData(withPhotos = true) {
   toast("Préparation de l'export…");
   const { out, lost } = await buildExport(withPhotos);
   const n = Object.keys(out.plantes).length;
-  const name = `verger-mardore-${isoToday()}.json`;
+  const name = `verger-${isoToday()}.json`;
   const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
   const msg = `${plural(n, "végétal exporté", "végétaux exportés")}` + (withPhotos ? ` · ${plural(Object.keys(out.photos).length, "photo", "photos")}` : "") + (lost ? ` · ${plural(lost, "photo illisible ignorée", "photos illisibles ignorées")}` : "");
   if (dlApi) {
@@ -3269,7 +3290,7 @@ async function exportData(withPhotos = true) {
 }
 async function importData(file) {
   let d; try { d = JSON.parse(await file.text()); } catch { toast("Fichier illisible : choisissez un export du verger (.json)."); return; }
-  if (!d || d.app !== "verger-mardore" || typeof d.plantes !== "object") { toast("Ce fichier n'est pas un export du verger."); return; }
+  if (!d || !String(d.app || "").startsWith("verger") || typeof d.plantes !== "object") { toast("Ce fichier n'est pas un export du verger."); return; }
   if (readOnly) { toast("Lecture seule : import impossible."); return; }
   const P = Object.entries(d.plantes || {}), F = Object.entries(d.fiches || {}), S = Object.entries(d.pepiniere || {}), C = Object.entries(d.conseils || {}), PH = Object.entries(d.photos || {});
   toast("Import en cours…");
@@ -3309,10 +3330,39 @@ function openXferSheet() {
     const im = el("button", "btn", "Importer un fichier"); im.type = "button"; im.disabled = readOnly; im.onclick = () => $("dataInput").click();
     act.append(ex, im); S.appendChild(act);
     if (IN_CLAUDE) { const ft = el("div", "actions"); ft.append(fieldLink()); S.appendChild(ft); }
+    const fondAct = el("div", "actions");
+    const fb = el("button", "btn", "Fond de plan (image)\u2026"); fb.type = "button"; fb.onclick = () => $("fondInput").click();
+    fondAct.append(fb); S.appendChild(fondAct);
+    S.appendChild(el("p", "note", "La photo a\u00e9rienne n'est pas incluse dans l'application : importez-la ici une fois. Elle reste dans ce navigateur."));
     const cl = el("button", "btn ghost", "Fermer"); cl.type = "button"; cl.onclick = closeSheet; S.appendChild(cl);
   });
 }
 $("dataInput").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) { closeSheet(); importData(f); } };
+/* --- Fond de plan ---------------------------------------------------------
+   La photo aérienne de la parcelle ne fait pas partie de l'application : elle
+   est importée une fois et conservée dans ce navigateur, jamais publiée. --- */
+const FOND_KEY = LS_KEY + "-fond";
+function applyFond(src) { if (src) { const im = $("photo"); if (im) im.src = src; } }
+try { applyFond(localStorage.getItem(FOND_KEY)); } catch {}
+function importFond(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      try { localStorage.setItem(FOND_KEY, r.result); }
+      catch { toast("Image trop lourde pour le stockage de ce navigateur."); return; }
+      applyFond(r.result);
+      toast(img.naturalWidth === IMG_W && img.naturalHeight === IMG_H
+        ? "Fond de plan enregistré."
+        : `Fond enregistré (${img.naturalWidth}\u00d7${img.naturalHeight}). Le calage attend du ${IMG_W}\u00d7${IMG_H} : revoyez les repères.`);
+    };
+    img.onerror = () => toast("Image illisible.");
+    img.src = r.result;
+  };
+  r.onerror = () => toast("Lecture impossible.");
+  r.readAsDataURL(file);
+}
+$("fondInput").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) { closeSheet(); importFond(f); } };
 $("xferBtn").innerHTML = ui("swap"); $("xferBtn").onclick = openXferSheet; $("xferRail").onclick = openXferSheet;
 
 /* ---------- Palettes ---------- */
