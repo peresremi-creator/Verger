@@ -1102,6 +1102,7 @@ ul.fl.evi li::before{background:var(--danger)}
       <label class="f"><span>LONGITUDE</span>
         <input class="in" id="sLon" inputmode="decimal"></label>
     </div>
+    <button class="btn" id="btnSeeAll">Recentrer sur mes plantations</button>
     <button class="btn" id="btnHere">Définir le centre sur ma position</button>
     <button class="btn primary" id="btnSaveSettings">Enregistrer les réglages</button>
 
@@ -1177,9 +1178,18 @@ const DB = (() => {
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
         if (!db.objectStoreNames.contains('tasks')) db.createObjectStore('tasks', { keyPath: 'id' });
       };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => {
+        // une autre page qui réclamerait une version plus récente fermerait celle-ci
+        r.result.onversionchange = () => { r.result.close(); dbp = null; };
+        res(r.result);
+      };
       r.onerror = () => rej(r.error);
+      // une autre page tient encore l'ancienne version : sans cela, l'ouverture
+      // reste en attente indéfiniment et la carte s'affiche vide, sans message
+      r.onblocked = () => rej(new Error('bloquee'));
+      setTimeout(() => rej(new Error('delai')), 8000);
     });
+    dbp = dbp.catch(e => { dbp = null; throw e; });
     return dbp;
   }
   const tx = async (store, mode, fn) => {
@@ -1873,11 +1883,20 @@ function saveSettings(debounced) {
 function loadSettingsForm() {
   $('#sName').value = settings.name || ''; $('#sLat').value = settings.lat;
   $('#sLon').value = settings.lon;
-  navigator.storage?.estimate?.().then(e => {
-    if (!e) return;
-    $('#storageInfo').textContent =
-      `${plants.length} plante(s) · ${(e.usage / 1048576).toFixed(1)} Mo utilisés dans le téléphone`;
-  });
+  (async () => {
+    let rows;
+    try { rows = await DB.all('plants'); }
+    catch (e) { $('#storageInfo').textContent =
+      'Base illisible : fermez les autres fenêtres de Plantmap, puis rouvrez. Rien n\'est perdu.'; return; }
+    const n = (rows || []).length;
+    const pos = (rows || []).filter(p => typeof p.lat === 'number').length;
+    let octets = null;
+    // estimate() n'existe pas partout : son absence ne dit rien sur les données
+    try { const e = await navigator.storage?.estimate?.(); if (e && isFinite(e.usage)) octets = e.usage; }
+    catch (e) { /* sans importance */ }
+    $('#storageInfo').textContent = `${n} végétal(aux) en base, ${pos} positionné(s)`
+      + (octets != null ? ` · ${(octets / 1048576).toFixed(1)} Mo dans le téléphone` : '');
+  })();
 }
 
 async function exportData() {
@@ -2106,6 +2125,7 @@ function wire() {
   $('#btnGps').onclick = () => locate((lat, lng, acc, n) => {
     if (placeMode) { lastFix = { acc, n }; commitPlacement(L.latLng(lat, lng)); }
   });
+  $('#btnSeeAll').onclick = voirTout;
   $('#btnHere').onclick = () => locate((lat, lng) => {
     settings.lat = lat; settings.lon = lng; loadSettingsForm();
     toast('Centre de la parcelle mis à jour');
@@ -2152,14 +2172,36 @@ function wire() {
   window.addEventListener('pagehide', () => objectUrls.forEach(u => URL.revokeObjectURL(u)));
 }
 
+/* ---------------------------- secours ---------------------------- */
+function bandeauBase(cause) {
+  const b = el('div', 'alert');
+  b.id = 'basebanner';
+  b.style.cssText = 'position:absolute;left:10px;right:10px;top:calc(var(--safe-t) + 64px);z-index:660;margin:0';
+  b.innerHTML = cause === 'bloquee'
+    ? `<b>Vos plantes n'ont pas pu être lues</b><br>Une autre fenêtre de l'application est encore ouverte et bloque la mise à jour de la base. Fermez les autres onglets Plantmap, puis <a href="#" id="bRetry">rouvrez</a>. Rien n'est perdu.`
+    : `<b>Vos plantes n'ont pas pu être lues</b><br>Le stockage du navigateur n'a pas répondu. <a href="#" id="bRetry">Réessayer</a>. Vos données sont toujours là.`;
+  document.body.appendChild(b);
+  $('#bRetry').onclick = e => { e.preventDefault(); location.reload(); };
+}
+
+/* Recentre la vue sur l'ensemble des plantations. */
+function voirTout() {
+  const pts = plants.filter(p => typeof p.lat === 'number').map(p => [p.lat, p.lng]);
+  if (!pts.length) { toast('Aucune plante positionnée'); return; }
+  map.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 20 });
+  closeSheet('sheetMenu');
+  toast(`${pts.length} végétaux à l'écran`);
+}
+
 /* ---------------------------- démarrage ---------------------------- */
 async function boot() {
   fillStrateSelect();
+  let baseKO = null;
   try {
     const s = await DB.get('kv', 'settings');
     if (s?.v) settings = { ...DEFAULTS, ...s.v };
     plants = await DB.all('plants') || [];
-  } catch (e) { toast('Stockage local indisponible'); }
+  } catch (e) { baseKO = e && e.message === 'bloquee' ? 'bloquee' : 'erreur'; }
 
   $('#title b').textContent = settings.name || 'Forêt-jardin';
   $('#sub').textContent = `${settings.lat.toFixed(4)}, ${settings.lon.toFixed(4)}`;
@@ -2173,7 +2215,10 @@ async function boot() {
   const ov = await DB.get('kv', 'overlay').catch(() => null);
   if (ov) applyOverlay(ov);
 
-  if (!plants.length) {
+  if (baseKO) {
+    // ne jamais laisser croire que les données ont disparu
+    bandeauBase(baseKO);
+  } else if (!plants.length) {
     const msg = SEED.length
       ? 'Ouvrez les réglages pour charger votre inventaire'
       : 'Touchez la cible pour vous localiser, puis Planter';
