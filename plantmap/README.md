@@ -33,6 +33,13 @@ Photos, variétés, états et journaux suivent.
 - Météo de la parcelle : température, humidité et température du sol, 7 jours,
   alerte de gel.
 - Hors ligne complet via service worker ; les tuiles déjà vues restent en cache.
+- Relevé GPS moyenné : l'application écoute plusieurs secondes, écarte les mesures
+  nettement moins précises que la meilleure et pondère le reste par 1/précision².
+  La précision atteinte est affichée et enregistrée avec le végétal.
+- Calendrier d'entretien déduit de l'espèce : taille, traitements, récolte, avec
+  les fenêtres décalées selon l'altitude du site et le jour conseillé selon la
+  météo (ni gel pour une taille, ni pluie avant un traitement). Chaque tâche
+  ouvre une fiche : points d'attention, gestes, erreurs à éviter.
 
 ## Fichiers
 

@@ -676,163 +676,257 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 </style>
 <style>
+/* Plantmap — esthétique « Verger clair » :
+   fond clair, cartes blanches, grosses cibles, lisible en plein soleil. */
 :root{
-  --bg:#0f1a14; --bg2:#14241b; --panel:#182e22; --line:#2a4433;
-  --ink:#eaf3ec; --ink2:#9fb8a8; --accent:#7bc96f; --accent2:#4e9d52;
-  --warn:#e8a33d; --danger:#d9604a; --radius:16px;
+  --bg:#fbfaf6; --panel:#fff; --panel2:#f2f5ee; --line:#e3e7dd;
+  --ink:#1c2119; --ink2:#6b7566; --ink3:#78826f;
+  --accent:#2f7d3a; --accent-d:#24642d; --fruit:#d1622f;
+  --warn:#8a5a10; --warn-bg:#fbf0e6; --danger:#b32d53;
+  --info:#1f4b80; --info-bg:#e8f0fa;
+  --sh1:0 1px 4px rgba(28,33,25,.14); --sh2:0 4px 18px rgba(28,33,25,.16);
+  --radius:20px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
   font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
-#map{position:absolute;inset:0;background:#0b140f}
-.leaflet-container{background:#0b140f;font:inherit}
-.leaflet-control-attribution{background:rgba(15,26,20,.8);color:var(--ink2);font-size:10px}
+#map{position:absolute;inset:0;background:#eef3e8}
+.leaflet-container{background:#eef3e8;font:inherit}
+.leaflet-control-attribution{background:rgba(251,250,246,.86);color:var(--ink2);font-size:10px}
 .leaflet-control-attribution a{color:var(--ink2)}
+.leaflet-top.leaflet-left{top:calc(var(--safe-t) + 74px)}
+.leaflet-control-zoom a{background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
+.leaflet-control-zoom a:hover{background:var(--panel2)}
 
-/* ---------- top bar ---------- */
-#top{position:absolute;top:0;left:0;right:0;z-index:600;padding:calc(var(--safe-t) + 8px) 10px 8px;
+/* ---------- icônes ---------- */
+.ic{width:22px;height:22px;display:block;stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic.fill{fill:currentColor;stroke:none}
+
+/* ---------- barre haute ---------- */
+#top{position:absolute;top:0;left:0;right:0;z-index:600;padding:calc(var(--safe-t) + 10px) 12px 10px;
   display:flex;gap:8px;align-items:center;
-  background:linear-gradient(180deg,rgba(15,26,20,.92),rgba(15,26,20,0))}
-#title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
-#title b{font-size:15px;letter-spacing:.2px}
-#title span{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iconbtn{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line);border-radius:12px;
-  background:rgba(24,46,34,.92);display:grid;place-items:center;font-size:19px}
-.iconbtn:active{background:var(--accent2)}
-.iconbtn.on{border-color:var(--accent);color:var(--accent)}
+  background:linear-gradient(180deg,rgba(251,250,246,.97) 55%,rgba(251,250,246,0))}
+#title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.18}
+#title b{font-size:19px;font-weight:800;letter-spacing:-.45px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title span{font-size:12px;color:var(--ink2);font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:44px;height:44px;flex:0 0 44px;border:none;border-radius:14px;
+  background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:var(--sh1)}
+.iconbtn:active{background:var(--panel2)}
+.iconbtn.on{background:var(--accent);color:#fff}
 
-/* ---------- bottom bar ---------- */
+/* ---------- barre basse ---------- */
 #bottom{position:absolute;left:0;right:0;bottom:0;z-index:600;
-  padding:10px 10px calc(var(--safe-b) + 10px);display:flex;gap:8px;align-items:flex-end;
-  background:linear-gradient(0deg,rgba(15,26,20,.92),rgba(15,26,20,0))}
+  padding:12px 14px calc(var(--safe-b) + 14px);display:flex;gap:10px;align-items:center;
+  background:linear-gradient(0deg,rgba(251,250,246,.97) 55%,rgba(251,250,246,0))}
 #bottom .grow{flex:1}
-.fab{height:52px;padding:0 18px;border:none;border-radius:26px;background:var(--accent);
-  color:#0d1f12;font-weight:650;display:flex;align-items:center;gap:8px;
-  box-shadow:0 6px 20px rgba(0,0,0,.45)}
-.fab:active{background:var(--accent2);color:#fff}
-.fab.ghost{background:rgba(24,46,34,.94);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.fab{height:54px;padding:0 20px;border:none;border-radius:27px;background:var(--accent);
+  color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 14px rgba(47,125,58,.34)}
+.fab:active{background:var(--accent-d)}
+.fab.ghost{background:#fff;color:var(--ink);font-weight:600;font-size:15px;box-shadow:var(--sh1)}
+.fab.round{width:54px;flex:0 0 54px;padding:0;justify-content:center}
 
-/* ---------- sheets / panels ---------- */
+/* ---------- feuilles ---------- */
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:800;background:var(--panel);
-  border-top:1px solid var(--line);border-radius:20px 20px 0 0;
-  max-height:88%;display:flex;flex-direction:column;
+  border-radius:24px 24px 0 0;max-height:88%;display:flex;flex-direction:column;
   transform:translateY(110%);transition:transform .26s cubic-bezier(.22,.9,.3,1);
-  box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+  box-shadow:0 -8px 40px rgba(28,33,25,.22)}
 .sheet.open{transform:translateY(0)}
-.sheet header{padding:14px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-.sheet header h2{margin:0;font-size:16px;flex:1}
-.sheet .body{overflow:auto;padding:14px 16px calc(var(--safe-b) + 16px);-webkit-overflow-scrolling:touch}
-.grip{width:38px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
-.closebtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:17px}
+.sheet header{padding:14px 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.sheet header h2{margin:0;font-size:18px;font-weight:750;letter-spacing:-.3px;flex:1}
+.sheet .body{overflow:auto;padding:16px 18px calc(var(--safe-b) + 18px);-webkit-overflow-scrolling:touch}
+.grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:9px auto 0}
+.closebtn{width:36px;height:36px;border-radius:12px;border:none;background:var(--panel2);
+  color:var(--ink2);font-size:16px;display:grid;place-items:center;padding:0}
 
-label.f{display:block;margin:0 0 12px}
-label.f>span{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;letter-spacing:.3px}
-.in{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
-  background:var(--bg2);outline:none}
+label.f{display:block;margin:0 0 13px}
+label.f>span{display:block;font-size:11px;color:var(--ink2);margin-bottom:5px;
+  letter-spacing:.5px;font-weight:650}
+.in{width:100%;padding:13px 13px;border-radius:14px;border:1.5px solid var(--line);
+  background:#fff;outline:none}
 .in:focus{border-color:var(--accent)}
-textarea.in{min-height:74px;resize:vertical}
+textarea.in{min-height:78px;resize:vertical}
 .row{display:flex;gap:10px}
 .row>*{flex:1;min-width:0}
-.btn{width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);
-  background:var(--bg2);font-weight:550;margin-bottom:10px}
-.btn.primary{background:var(--accent);color:#0d1f12;border-color:var(--accent)}
-.btn.danger{color:var(--danger);border-color:#53291f}
-.btn:active{filter:brightness(1.25)}
-.hint{font-size:12px;color:var(--ink2);margin:-4px 0 12px}
+.btn{width:100%;padding:14px;border-radius:15px;border:1.5px solid var(--line);
+  background:#fff;font-weight:600;margin-bottom:10px;color:var(--ink);text-align:center}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:#f0d3dc}
+.btn:active{filter:brightness(.96)}
+.btn-sm{height:38px;padding:0 15px;border-radius:19px;border:none;background:var(--accent);
+  color:#fff;font-weight:700;font-size:14px}
+.btn-sm:disabled{background:var(--panel2);color:var(--ink2)}
+.hint{font-size:12px;color:var(--ink2);margin:-2px 0 13px;line-height:1.45}
 
-/* ---------- plant list ---------- */
-.search{margin-bottom:10px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:4px;scrollbar-width:none}
+/* ---------- liste ---------- */
+.search{margin-bottom:11px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:11px;margin-bottom:4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;padding:7px 12px;border-radius:20px;border:1px solid var(--line);
-  background:var(--bg2);font-size:13px;white-space:nowrap}
-.chip.on{background:var(--accent);color:#0d1f12;border-color:var(--accent)}
-.item{display:flex;gap:11px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line)}
+.chip{flex:0 0 auto;padding:8px 13px;border-radius:20px;border:1.5px solid var(--line);
+  background:#fff;font-size:13.5px;font-weight:550;white-space:nowrap}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.item{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:none}
-.dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.item .sym{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center}
 .item .t{flex:1;min-width:0}
-.item .t b{display:block;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .t small{color:var(--ink2);font-size:12px}
-.item .go{color:var(--ink2);font-size:18px;padding:0 4px}
-.empty{text-align:center;color:var(--ink2);padding:36px 10px;font-size:14px}
+.item .t b{display:block;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t small{color:var(--ink2);font-size:12.5px}
+.item .go{color:#9aa394;font-size:20px;padding:0 2px}
+.empty{text-align:center;color:var(--ink2);padding:38px 10px;font-size:14px;line-height:1.6}
 
 /* ---------- photos ---------- */
-.photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}
+.photos{display:flex;gap:9px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
 .photos::-webkit-scrollbar{display:none}
-.photos figure{position:relative;margin:0;flex:0 0 96px}
-.photos img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
-.photos .rm{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;
-  border:none;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1}
-.addphoto{flex:0 0 96px;height:96px;border-radius:12px;border:1px dashed var(--line);
-  background:var(--bg2);display:grid;place-items:center;font-size:24px;color:var(--ink2)}
+.photos figure{position:relative;margin:0;flex:0 0 98px}
+.photos img{width:98px;height:98px;object-fit:cover;border-radius:14px;display:block}
+.photos .rm{position:absolute;top:4px;right:4px;width:25px;height:25px;border-radius:50%;
+  border:none;background:rgba(28,33,25,.62);color:#fff;font-size:13px;line-height:1}
+.addphoto{flex:0 0 98px;height:98px;border-radius:14px;border:1.5px dashed var(--line);
+  background:var(--panel2);display:grid;place-items:center;color:var(--ink2)}
 
-/* ---------- weather ---------- */
-.wnow{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
-.wnow b{font-size:34px;font-weight:600;letter-spacing:-1px}
-.wnow span{color:var(--ink2);font-size:13px}
-.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
-.wcell{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
-.wcell small{display:block;color:var(--ink2);font-size:11px;letter-spacing:.3px}
-.wcell b{font-size:17px;font-weight:600}
-.days{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+/* ---------- météo ---------- */
+.wnow{display:flex;align-items:baseline;gap:11px;margin-bottom:4px}
+.wnow b{font-size:40px;font-weight:750;letter-spacing:-1.5px}
+.wnow span{color:var(--ink2);font-size:14px}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.wcell{background:var(--panel2);border-radius:14px;padding:11px 12px}
+.wcell small{display:block;color:var(--ink2);font-size:10.5px;letter-spacing:.4px;font-weight:650}
+.wcell b{font-size:18px;font-weight:700}
+.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
 .days::-webkit-scrollbar{display:none}
-.day{flex:0 0 72px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
-  padding:9px 6px;text-align:center}
-.day small{display:block;color:var(--ink2);font-size:11px;text-transform:capitalize}
-.day .mx{font-weight:650;font-size:15px}
+.day{flex:0 0 74px;background:var(--panel2);border-radius:14px;padding:10px 6px;text-align:center}
+.day small{display:block;color:var(--ink2);font-size:11px;text-transform:capitalize;font-weight:600}
+.day .mx{font-weight:750;font-size:16px}
 .day .mn{color:var(--ink2);font-size:12px}
-.day.frost{border-color:#3c6ea8;background:#16283a}
-.day .pr{font-size:11px;color:#79b3e8}
-.alert{border-radius:13px;padding:11px 13px;margin-bottom:12px;font-size:13.5px;
-  background:#2a2016;border:1px solid #5c4320;color:#f0c98a}
-.alert.frost{background:#16283a;border-color:#2f5b8a;color:#a9cdf2}
+.day.frost{background:var(--info-bg)}
+.day .pr{font-size:10.5px;color:#4a6f9c;font-weight:600}
+.alert{border-radius:15px;padding:12px 14px;margin-bottom:13px;font-size:13.5px;line-height:1.5;
+  background:var(--warn-bg);color:var(--warn)}
+.alert.frost{background:var(--info-bg);color:var(--info)}
+.alert a{font-weight:650}
 
-/* ---------- markers ---------- */
+/* ---------- marqueurs ---------- */
 .pin{position:relative;display:grid;place-items:center}
-.pin i{width:16px;height:16px;border-radius:50%;border:2.5px solid #0f1a14;
-  box-shadow:0 1px 5px rgba(0,0,0,.6);display:block}
-.pin.dead i{opacity:.45}
-.pin b{display:none;position:absolute;top:17px;left:50%;transform:translateX(-50%);
-  font-size:10.5px;font-weight:600;white-space:nowrap;color:#fff;
-  text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
-.pin.sel i{border-color:#fff;transform:scale(1.35)}
+.pin .sym{display:block;filter:drop-shadow(0 1px 3px rgba(28,33,25,.55))}
+.pin.dead{opacity:.45}
+.pin b{position:absolute;top:21px;left:50%;transform:translateX(-50%);display:none;
+  font-size:11px;font-weight:650;white-space:nowrap;color:var(--ink);
+  background:rgba(255,255,255,.92);padding:2px 7px;border-radius:9px;
+  box-shadow:0 1px 4px rgba(28,33,25,.2);pointer-events:none}
 body.zoomed .pin b,.pin.sel b{display:block}
-/* les commandes de zoom passent sous la barre du haut */
-.leaflet-top.leaflet-left{top:calc(var(--safe-t) + 58px)}
-.leaflet-control-zoom a{background:rgba(24,46,34,.94);color:var(--ink);border-color:var(--line)}
-.leaflet-control-zoom a:hover{background:var(--accent2);color:#fff}
-.ghostpin{width:22px;height:22px;border-radius:50%;border:2px dashed var(--accent);
-  background:rgba(123,201,111,.25)}
+.pin.sel .sym{transform:scale(1.3)}
 
-#toast{position:absolute;left:50%;bottom:calc(var(--safe-b) + 78px);transform:translate(-50%,16px);
-  z-index:900;background:#0a1510;border:1px solid var(--line);color:var(--ink);
-  padding:10px 15px;border-radius:12px;font-size:13.5px;max-width:86%;text-align:center;
-  opacity:0;pointer-events:none;transition:.22s}
+/* ---------- relevé GPS ---------- */
+#gpsbar{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700;
+  background:#fff;border-radius:18px;padding:12px 14px 11px;display:none;box-shadow:var(--sh2)}
+#gpsbar.on{display:block}
+.gpsrow{display:flex;align-items:center;gap:11px}
+.gpsnum{flex:1;min-width:0;line-height:1.2}
+.gpsnum b{display:block;font-size:21px;font-weight:750;letter-spacing:-.5px}
+.gpsnum small{display:block;font-size:11.5px;color:var(--ink2)}
+.gpstrack{height:5px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden}
+#gpsJauge{height:100%;width:0;border-radius:3px;background:var(--accent);transition:width .3s,background .3s}
+
+#toast{position:absolute;left:50%;bottom:calc(var(--safe-b) + 82px);transform:translate(-50%,16px);
+  z-index:900;background:#1c2119;color:#fbfaf6;padding:11px 16px;border-radius:14px;
+  font-size:13.5px;max-width:86%;text-align:center;opacity:0;pointer-events:none;transition:.22s;
+  box-shadow:var(--sh2)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-#placebar{position:absolute;left:10px;right:10px;bottom:calc(var(--safe-b) + 74px);z-index:700;
-  background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:11px 13px;
-  display:none;align-items:center;gap:10px;font-size:13.5px}
+#placebar{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700;
+  background:#fff;border-radius:18px;padding:12px 14px;display:none;align-items:center;gap:11px;
+  font-size:13.5px;box-shadow:var(--sh2)}
 #placebar.on{display:flex}
 #placebar b{color:var(--accent)}
 #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:650;
   display:none;pointer-events:none}
 #crosshair.on{display:block}
-#crosshair div{width:38px;height:38px;border:2px solid var(--accent);border-radius:50%;
-  box-shadow:0 0 0 2px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.35)}
-#crosshair div::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;
-  margin:-2.5px;background:var(--accent);border-radius:50%}
+#crosshair div{width:40px;height:40px;border:2.5px solid var(--accent);border-radius:50%;
+  background:rgba(47,125,58,.1);box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+#crosshair div::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;
+  margin:-3px;background:var(--accent);border-radius:50%}
 
-#ask{position:absolute;inset:0;z-index:950;background:rgba(5,10,7,.72);
+/* ---------- confirmation ---------- */
+#ask{position:absolute;inset:0;z-index:950;background:rgba(28,33,25,.45);
   display:none;align-items:center;justify-content:center;padding:24px}
 #ask.on{display:flex}
-#ask .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;
-  padding:18px 18px 14px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#ask p{margin:0 0 16px;font-size:14.5px;line-height:1.5}
+#ask .box{background:#fff;border-radius:22px;padding:20px 20px 15px;max-width:360px;width:100%;
+  box-shadow:0 20px 60px rgba(28,33,25,.35)}
+#ask p{margin:0 0 17px;font-size:14.5px;line-height:1.5;white-space:pre-line}
 #ask .acts{display:flex;gap:9px}
 #ask .acts .btn{margin:0}
+
+/* ---------- entretien ---------- */
+#btnTasks{position:relative}
+#tasksBadge{position:absolute;top:-2px;right:-2px;min-width:21px;height:21px;padding:0 5px;
+  border-radius:11px;background:var(--fruit);color:#fff;font-size:11.5px;font-weight:750;
+  display:none;place-items:center;box-shadow:0 1px 4px rgba(28,33,25,.3)}
+.tsummary{margin:0 0 16px;font-size:14px;color:var(--ink2);line-height:1.45}
+.tsummary b{color:var(--ink);font-weight:750}
+h3.tsec{margin:22px 0 10px;font-size:11.5px;letter-spacing:.7px;color:var(--ink2);font-weight:700}
+h3.tsec:first-of-type{margin-top:4px}
+.tgroup{background:var(--panel2);border-radius:18px;padding:14px 15px;margin-bottom:12px}
+.tgroup.tout{opacity:.62}
+.thead{display:flex;align-items:flex-start;gap:10px}
+.tinfo{flex:1;min-width:0}
+.tinfo b{display:block;font-size:16px;font-weight:750;line-height:1.3;letter-spacing:-.2px}
+.tquand{display:block;font-size:12.5px;color:var(--ink3);font-weight:600;margin-top:2px}
+.tcount{flex:0 0 auto;background:#fff;border-radius:11px;padding:3px 9px;
+  font-size:12.5px;font-weight:700;color:var(--ink2)}
+.tgroup.tout .tcount{background:var(--accent);color:#fff}
+.tmeteo{display:inline-block;margin-top:9px;font-size:11.5px;font-weight:650;
+  padding:5px 10px;border-radius:10px}
+.tmeteo.bon{background:#e2efdf;color:#2a6330}
+.tmeteo.attendre{background:var(--info-bg);color:var(--info)}
+.tconseil{margin:9px 0 11px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+.tplants{display:flex;flex-direction:column;gap:1px}
+.tplant{display:flex;align-items:center;gap:10px;padding:9px 2px;cursor:pointer}
+.tplant input{position:absolute;opacity:0;width:0;height:0}
+.tbox{width:26px;height:26px;flex:0 0 26px;border:2px solid var(--line);border-radius:9px;
+  background:#fff;display:grid;place-items:center}
+.tbox svg{width:16px;height:16px;fill:none;stroke:transparent;stroke-width:2.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.tplant.done .tbox{background:var(--accent);border-color:var(--accent)}
+.tplant.done .tbox svg{stroke:#fff}
+.tplant input:focus-visible + .tbox{outline:2px solid var(--accent);outline-offset:2px}
+.tsym{flex:0 0 22px;display:block}
+.tnom{flex:1;min-width:0;font-size:14px;font-weight:550;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tplant.done .tnom{color:var(--ink3);text-decoration:line-through}
+.tplant.done .tsym{opacity:.45}
+.tall{width:100%;margin-top:10px;padding:11px;border:none;border-radius:13px;
+  background:#fff;color:var(--ink);font-size:13.5px;font-weight:650}
+.tall:active{background:var(--line)}
+
+/* ---------- fiche « comment faire » ---------- */
+.tplant{display:flex;align-items:center;gap:10px;padding:7px 2px}
+.tplant .tbox{border:2px solid var(--line);border-radius:9px;background:#fff;padding:0}
+.tlien{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:none;
+  background:transparent;padding:6px 2px;text-align:left}
+.tgo{flex:0 0 auto;font-size:11.5px;font-weight:650;color:var(--accent)}
+.tplant.done .tgo{color:var(--ink3)}
+.fplante{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.fplante b{display:block;font-size:16px;font-weight:750}
+.fplante small{display:block;font-size:12.5px;color:var(--ink2)}
+.ffen{margin:0 0 4px;font-size:13.5px;font-weight:650;color:var(--ink)}
+.fcal{margin:0 0 8px;font-size:12px;color:var(--ink2)}
+.fintro{margin:12px 0 4px;font-size:14px;line-height:1.55;color:var(--ink)}
+.fspecial{margin:10px 0 4px;padding:11px 13px;border-radius:13px;background:var(--warn-bg);
+  color:var(--warn);font-size:13.5px;line-height:1.5}
+h4.fh{margin:20px 0 8px;font-size:11.5px;letter-spacing:.6px;font-weight:700}
+h4.fh.att{color:var(--info)} h4.fh.ges{color:var(--accent)} h4.fh.evi{color:var(--danger)}
+ul.fl{margin:0;padding-left:0;list-style:none}
+ul.fl li{position:relative;padding-left:20px;margin-bottom:9px;font-size:13.5px;line-height:1.5}
+ul.fl li::before{content:"";position:absolute;left:4px;top:8px;width:6px;height:6px;border-radius:50%}
+ul.fl.att li::before{background:var(--info)}
+ul.fl.ges li::before{background:var(--accent)}
+ul.fl.evi li::before{background:var(--danger)}
+#howtoBody .btn{margin-top:18px}
 
 </style>
 </head>
@@ -843,23 +937,33 @@ body.zoomed .pin b,.pin.sel b{display:block}
 
 <div id="top">
   <div id="title"><b>Forêt-jardin</b><span id="sub">—</span></div>
-  <button class="iconbtn" id="btnDrag" title="Déplacer les marqueurs">✋</button>
-  <button class="iconbtn" id="btnLayers" title="Fond de carte">🗺️</button>
-  <button class="iconbtn" id="btnWeather" title="Météo">🌤️</button>
-  <button class="iconbtn" id="btnMenu" title="Réglages">⚙️</button>
+  <button class="iconbtn" id="btnDrag" aria-label="Déplacer les marqueurs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></button>
+  <button class="iconbtn" id="btnLayers" aria-label="Fond de carte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17 9 4.5L21 17"/></svg></button>
+  <button class="iconbtn" id="btnWeather" aria-label="Météo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.1"/><path d="M8 2.2v1.4M8 12.4v1.4M2.2 8h1.4M12.4 8h1.4M4.1 4.1l1 1M10.9 10.9l1 1M11.9 4.1l-1 1M5.1 10.9l-1 1"/><path d="M10.5 20.5h7.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.8-.6 3.6 3.6 0 0 0 1.3 7.2Z"/></svg></button>
+  <button class="iconbtn" id="btnMenu" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg></button>
 </div>
 
 <div id="placebar">
   <span class="grow" id="placetxt">Déplacez la carte pour viser l'emplacement</span>
-  <button class="fab" id="placeOk" style="height:38px;padding:0 14px">Placer</button>
-  <button class="closebtn" id="placeCancel">✕</button>
+  <button class="btn-sm" id="placeOk">Placer</button>
+  <button class="closebtn" id="placeCancel"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
 </div>
 
 <div id="bottom">
-  <button class="fab ghost" id="btnList">🌳 <span id="count">0</span></button>
+  <button class="fab ghost" id="btnList"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-5"/><path d="M12 16a5.2 5.2 0 0 1-3.6-8.9A4.2 4.2 0 0 1 12 3a4.2 4.2 0 0 1 3.6 4.1A5.2 5.2 0 0 1 12 16Z"/><path d="m12 13-2.2-2.2M12 11l2-2"/></svg><span id="count">0</span></button>
   <div class="grow"></div>
-  <button class="fab ghost iconbtn" id="btnGps" style="width:52px;flex:0 0 52px;border-radius:26px">📍</button>
-  <button class="fab" id="btnAdd">＋ Planter</button>
+  <button class="fab ghost round" id="btnTasks" aria-label="Entretien"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m8.5 15 2 2 4-4"/></svg><span id="tasksBadge">0</span></button>
+  <button class="fab ghost round" id="btnGps" aria-label="Relever ma position"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
+  <button class="fab" id="btnAdd"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2.2"/></svg>Planter</button>
+</div>
+
+<div id="gpsbar">
+  <div class="gpsrow">
+    <div class="gpsnum"><b id="gpsVal">…</b><small id="gpsSub">Recherche du signal</small></div>
+    <button class="btn-sm" id="gpsOk" disabled>Utiliser</button>
+    <button class="closebtn" id="gpsCancel" aria-label="Arrêter le relevé"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+  </div>
+  <div class="gpstrack"><div id="gpsJauge"></div></div>
 </div>
 
 <div id="toast"></div>
@@ -869,7 +973,7 @@ body.zoomed .pin b,.pin.sel b{display:block}
   <div class="grip"></div>
   <header>
     <h2 id="plantTitle">Nouvelle plante</h2>
-    <button class="closebtn" data-close="sheetPlant">✕</button>
+    <button class="closebtn" data-close="sheetPlant"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body">
     <div class="photos" id="photos"></div>
@@ -907,7 +1011,8 @@ body.zoomed .pin b,.pin.sel b{display:block}
       <textarea class="in" id="fNotes" placeholder="Pollinisateur, paillage, taille…"></textarea></label>
 
     <div class="hint" id="fCoords">—</div>
-    <button class="btn" id="btnMove">🎯 Repositionner sur la carte</button>
+    <button class="btn" id="btnMove">Repositionner sur la carte</button>
+    <button class="btn" id="btnMoveGps">Relever au GPS, au pied de l'arbre</button>
     <button class="btn primary" id="btnSave">Enregistrer</button>
     <button class="btn danger" id="btnDelete">Supprimer cette plante</button>
   </div>
@@ -918,7 +1023,7 @@ body.zoomed .pin b,.pin.sel b{display:block}
   <div class="grip"></div>
   <header>
     <h2>Collection</h2>
-    <button class="closebtn" data-close="sheetList">✕</button>
+    <button class="closebtn" data-close="sheetList"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body">
     <input class="in search" id="q" placeholder="Rechercher une plante…" autocomplete="off">
@@ -927,12 +1032,34 @@ body.zoomed .pin b,.pin.sel b{display:block}
   </div>
 </section>
 
+<!-- ============ entretien ============ -->
+<section class="sheet" id="sheetTasks">
+  <div class="grip"></div>
+  <header>
+    <h2>Entretien</h2>
+    <button class="closebtn" data-close="sheetTasks" aria-label="Fermer"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+  </header>
+  <div class="body" id="tasksBody">
+    <div class="empty">Chargement…</div>
+  </div>
+</section>
+
+<!-- ============ comment faire ============ -->
+<section class="sheet" id="sheetHowto">
+  <div class="grip"></div>
+  <header>
+    <h2 id="howtoTitle">Comment faire</h2>
+    <button class="closebtn" data-close="sheetHowto" aria-label="Fermer"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+  </header>
+  <div class="body" id="howtoBody"></div>
+</section>
+
 <!-- ============ météo ============ -->
 <section class="sheet" id="sheetWeather">
   <div class="grip"></div>
   <header>
     <h2>Météo de la parcelle</h2>
-    <button class="closebtn" data-close="sheetWeather">✕</button>
+    <button class="closebtn" data-close="sheetWeather"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body" id="weatherBody">
     <div class="empty">Chargement…</div>
@@ -944,14 +1071,14 @@ body.zoomed .pin b,.pin.sel b{display:block}
   <div class="grip"></div>
   <header>
     <h2>Fond de carte</h2>
-    <button class="closebtn" data-close="sheetLayers">✕</button>
+    <button class="closebtn" data-close="sheetLayers"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body">
     <div id="layerList"></div>
     <div class="hint">La photo aérienne IGN est la plus précise en France. Si elle ne charge pas (hors ligne), importez votre propre vue aérienne ci-dessous — elle est stockée dans le téléphone et fonctionne sans réseau.</div>
     <label class="f"><span>CALQUES</span></label>
-    <button class="btn" id="btnCadastre">◻︎ Parcelles cadastrales</button>
-    <button class="btn" id="btnImgOverlay">🖼️ Importer une vue aérienne…</button>
+    <button class="btn" id="btnCadastre">Parcelles cadastrales</button>
+    <button class="btn" id="btnImgOverlay">Importer une vue aérienne…</button>
     <input type="file" id="imgInput" accept="image/*" hidden>
     <div class="hint" id="overlayState"></div>
   </div>
@@ -962,7 +1089,7 @@ body.zoomed .pin b,.pin.sel b{display:block}
   <div class="grip"></div>
   <header>
     <h2>Réglages</h2>
-    <button class="closebtn" data-close="sheetMenu">✕</button>
+    <button class="closebtn" data-close="sheetMenu"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body">
     <label class="f"><span>NOM DU SITE</span>
@@ -973,14 +1100,14 @@ body.zoomed .pin b,.pin.sel b{display:block}
       <label class="f"><span>LONGITUDE</span>
         <input class="in" id="sLon" inputmode="decimal"></label>
     </div>
-    <button class="btn" id="btnHere">📍 Définir le centre sur ma position</button>
+    <button class="btn" id="btnHere">Définir le centre sur ma position</button>
     <button class="btn primary" id="btnSaveSettings">Enregistrer les réglages</button>
 
     <label class="f" style="margin-top:18px"><span>DONNÉES</span></label>
-    <button class="btn" id="btnExport">⬇︎ Exporter (sauvegarde JSON)</button>
-    <button class="btn" id="btnImport">⬆︎ Importer une sauvegarde</button>
+    <button class="btn" id="btnExport">Exporter une sauvegarde</button>
+    <button class="btn" id="btnImport">Importer une sauvegarde ou un export Verger</button>
     <input type="file" id="jsonInput" accept="application/json,.json" hidden>
-    <button class="btn" id="btnSeed">🌱 Charger mon inventaire</button>
+    <button class="btn" id="btnSeed">Charger mon inventaire</button>
     <div class="hint">Dépose les végétaux de votre fichier personnel au centre de la parcelle, à repositionner un par un sur la photo aérienne.</div>
     <div class="hint" id="storageInfo"></div>
   </div>
@@ -1040,12 +1167,13 @@ const DB = (() => {
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
-      const r = indexedDB.open('plantmap', 1);
+      const r = indexedDB.open('plantmap', 2);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('plants')) db.createObjectStore('plants', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
+        if (!db.objectStoreNames.contains('tasks')) db.createObjectStore('tasks', { keyPath: 'id' });
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -1079,6 +1207,7 @@ let markers = new Map();      // id -> L.Marker
 let editing = null;           // plant being edited
 let editPhotos = [];          // [{id, url}]
 let placeMode = null;         // 'new' | 'move'
+let lastFix = null;           // qualité du dernier relevé GPS
 let map, baseLayer, cadastreLayer, imgOverlay, meLayer;
 let filterStrate = 'all', query = '';
 const objectUrls = [];
@@ -1120,26 +1249,26 @@ const closeSheet = id => $('#' + id).classList.remove('open');
 const IGN = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 const BASEMAPS = {
   'ign-ortho': {
-    label: '🛰️ Photo aérienne IGN', sub: 'La plus précise en France',
+    label: 'Photo aérienne IGN', sub: 'La plus précise en France',
     url: IGN + '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg',
     opts: { maxZoom: 21, maxNativeZoom: 20, attribution: 'IGN — Géoplateforme' },
   },
   'esri-sat': {
-    label: '🌍 Satellite (Esri)', sub: 'Secours si l\'IGN ne répond pas',
+    label: 'Satellite (Esri)', sub: 'Secours si l\'IGN ne répond pas',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     opts: { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' },
   },
   'ign-plan': {
-    label: '🗺️ Plan IGN', sub: 'Chemins, bâti, courbes',
+    label: 'Plan IGN', sub: 'Chemins, bâti, courbes',
     url: IGN + '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png',
     opts: { maxZoom: 21, maxNativeZoom: 19, attribution: 'IGN — Géoplateforme' },
   },
   'osm': {
-    label: '🧭 OpenStreetMap', sub: '',
+    label: 'OpenStreetMap', sub: '',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     opts: { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' },
   },
-  'none': { label: '⬛ Aucun fond', sub: 'Pour une vue aérienne importée', url: null, opts: {} },
+  'none': { label: 'Aucun fond', sub: 'Pour une vue aérienne importée', url: null, opts: {} },
 };
 
 function setBasemap(key) {
@@ -1218,16 +1347,60 @@ function initMap() {
   map.on('zoomend', syncLabels); syncLabels();
 }
 
+/* ---------------------------- symboles ----------------------------
+   Jeu « Fruits » : le marqueur montre le fruit, ce qu'on cherche sur le
+   terrain. Les végétaux sans fruit identifiable gardent la pastille de
+   strate, qui reste le repère par défaut. */
+const FRUITS = {
+  pomme:  { c: '#c0392b', d: '<path d="M12 7.2c1.6-1.6 4-2 5.7-.6 2 1.6 2.2 5 .8 8.2-1.1 2.6-2.8 4.8-4.3 4.8-.9 0-1.5-.5-2.2-.5s-1.3.5-2.2.5c-1.5 0-3.2-2.2-4.3-4.8C4.1 11.6 4.3 8.2 6.3 6.6 8 5.2 10.4 5.6 12 7.2z"/><path d="M12 7V4.2c0-1 .9-1.8 2.2-1.8" fill="none" stroke-width="1.6" stroke-linecap="round"/>' },
+  poire:  { c: '#9d8c22', d: '<path d="M12 2.8c1.2 0 2 .8 2 1.9 0 1.3-1 2-1 3.3 0 1.4 1.3 2 2.6 3.4 1.4 1.5 2.1 3.2 2.1 5 0 2.6-2.5 4.4-5.7 4.4S6.3 19 6.3 16.4c0-1.8.7-3.5 2.1-5C9.7 10 11 9.4 11 8c0-1.3-1-2-1-3.3 0-1.1.8-1.9 2-1.9z"/>' },
+  cerise: { c: '#a8243c', d: '<circle cx="8" cy="16.5" r="4"/><circle cx="16.5" cy="17.5" r="3.4"/><path d="M8 12.5C8 8 11 5 15 3.5M16.5 14C16 10.5 15.8 6 15 3.5" fill="none" stroke-width="1.6" stroke-linecap="round"/>' },
+  prune:  { c: '#6b4a86', d: '<ellipse cx="12" cy="14" rx="6.4" ry="7"/><path d="M12 7.2V3.4" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M12 7.6c1.4-2 3.4-2.4 4.8-1.8-1 1.4-2.6 2-4.8 1.8z"/>' },
+  kaki:   { c: '#d97a1f', d: '<circle cx="12" cy="14" r="7"/><path d="M12 7V4" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M12 7.5c-1-2.2-3-2.8-4.6-2.4C8.2 6.6 9.8 7.4 12 7.5zM12 7.5c1-2.2 3-2.8 4.6-2.4C15.8 6.6 14.2 7.4 12 7.5z"/>' },
+  grappe: { c: '#7a3b8f', d: '<circle cx="12" cy="7.5" r="2.5"/><circle cx="8.4" cy="12.3" r="2.5"/><circle cx="15.6" cy="12.3" r="2.5"/><circle cx="12" cy="13.2" r="2.5"/><circle cx="10.2" cy="17.6" r="2.4"/><circle cx="13.8" cy="17.6" r="2.4"/>' },
+  noix:   { c: '#8a6a3a', d: '<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5v15M12 8c-2.6 1-4 3-4 5s1.4 4 4 5M12 8c2.6 1 4 3 4 5s-1.4 4-4 5" fill="none" stroke="#fff" stroke-width="1.3" opacity=".75"/>' },
+};
+/* Reconnaissance par le nom latin d'abord, le nom usuel ensuite. */
+const FRUIT_RULES = [
+  ['pomme',  /malus|pommier/],
+  ['poire',  /pyrus|poirier|nashi/],
+  ['cerise', /prunus avium|cerisier|cerise|ragouminier|tomentosa/],
+  ['prune',  /prunier|prune|reine-?claude|mirabelle|quetsche|domestica/],
+  ['kaki',   /diospyros|kaki|cognassier|cydonia|abricot|armeniaca|p[eê]che|persica|asimin|acca|feijoa|goyavier/],
+  ['grappe', /ribes|groseille|cassis|caseille|goji|lycium|framboise|rubus|raisin|vigne|m[uû]rier|m[uû]re|aronia|elaeagnus|goumi|cornouiller|cornus|sureau|argousier/],
+  ['noix',   /juglans|noyer|noisetier|corylus|ch[aâ]taign|casta|amande/],
+];
+const sansAccent = t => String(t || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function fruitDe(p) {
+  const t = sansAccent(`${p.espece} ${p.variete} ${p.nom}`);
+  for (const [k, re] of FRUIT_RULES) if (re.test(t)) return k;
+  return null;
+}
+
+/* Le symbole d'un végétal : son fruit, ou la pastille de sa strate. */
+function symbole(p, px) {
+  const f = fruitDe(p);
+  const prevu = p.etat === 'prevu';
+  if (f) {
+    const c = FRUITS[f].c;
+    return `<svg class="sym" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true">
+      <g fill="${prevu ? 'none' : c}" stroke="${c}" stroke-width="${prevu ? 2.4 : 1.6}"
+         stroke-linejoin="round">${FRUITS[f].d}</g></svg>`;
+  }
+  const c = strateColor(p.strate);
+  const r = px / 2 - 2;
+  return `<svg class="sym" width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" aria-hidden="true">
+    <circle cx="${px / 2}" cy="${px / 2}" r="${r}" fill="${prevu ? 'none' : c}"
+      stroke="${prevu ? c : '#fff'}" stroke-width="${prevu ? 3 : 2.5}"/></svg>`;
+}
+
 function pinIcon(p, selected) {
-  const dead = p.etat === 'mort', prevu = p.etat === 'prevu';
-  const col = strateColor(p.strate);
-  const style = prevu
-    ? `background:transparent;border-color:${col};box-shadow:inset 0 0 0 3px ${col}`
-    : `background:${col}`;
   return L.divIcon({
-    className: '', iconSize: [16, 16], iconAnchor: [8, 8],
-    html: `<div class="pin${dead ? ' dead' : ''}${selected ? ' sel' : ''}">
-             <i style="${style}"></i><b>${esc(p.nom || '')}</b></div>`,
+    className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+    html: `<div class="pin${p.etat === 'mort' ? ' dead' : ''}${selected ? ' sel' : ''}">
+             ${symbole(p, 22)}<b>${esc(p.nom || '')}</b></div>`,
   });
 }
 
@@ -1273,6 +1446,8 @@ function commitPlacement(latlng) {
   endPlacement();
   if (mode === 'move' && editing) {
     editing.lat = ll.lat; editing.lng = ll.lng;
+    editing.gpsAcc = lastFix ? lastFix.acc : null; editing.gpsN = lastFix ? lastFix.n : null;
+    lastFix = null;
     updateCoordsLabel(); openSheet('sheetPlant');
     toast('Position mise à jour — pensez à enregistrer');
   } else {
@@ -1287,7 +1462,9 @@ function fillStrateSelect() {
 
 function newPlant(lat, lng) {
   editing = { id: uid(), nom: '', espece: '', variete: '', strate: 'arbre', etat: 'jeune',
-    date: '', hauteur: '', origine: '', notes: '', photos: [], lat, lng, createdAt: Date.now() };
+    date: '', hauteur: '', origine: '', notes: '', photos: [], lat, lng,
+    gpsAcc: lastFix ? lastFix.acc : null, gpsN: lastFix ? lastFix.n : null, createdAt: Date.now() };
+  lastFix = null;
   loadForm(editing, true);
   openSheet('sheetPlant');
   setTimeout(() => $('#fNom').focus(), 320);
@@ -1323,9 +1500,11 @@ function loadForm(p, isNew) {
 
 function updateCoordsLabel() {
   const p = editing;
-  $('#fCoords').textContent = (p && typeof p.lat === 'number')
-    ? `📍 ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`
-    : 'Aucune position enregistrée';
+  if (!p || typeof p.lat !== 'number') { $('#fCoords').textContent = 'Aucune position enregistrée'; return; }
+  const q = p.gpsAcc
+    ? ` · relevé GPS à ± ${p.gpsAcc < 10 ? p.gpsAcc.toFixed(1) : Math.round(p.gpsAcc)} m sur ${p.gpsN} mesures`
+    : ' · placé sur la carte';
+  $('#fCoords').textContent = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}${q}`;
 }
 
 function readForm() {
@@ -1335,6 +1514,8 @@ function readForm() {
   p.etat = $('#fEtat').value; p.date = $('#fDate').value;
   p.hauteur = $('#fHauteur').value; p.origine = $('#fOrigine').value.trim();
   p.notes = $('#fNotes').value.trim(); p.updatedAt = Date.now();
+  if (p.gpsAcc === undefined) p.gpsAcc = null;
+  if (p.gpsN === undefined) p.gpsN = null;
   return p;
 }
 
@@ -1344,7 +1525,7 @@ async function savePlant() {
   await DB.put('plants', p);
   const i = plants.findIndex(x => x.id === p.id);
   if (i >= 0) plants[i] = p; else plants.push(p);
-  drawMarkers(); renderList(); closeSheet('sheetPlant');
+  drawMarkers(); renderList(); majBadge(); closeSheet('sheetPlant');
   toast(`« ${p.nom} » enregistré`);
   editing = null;
 }
@@ -1355,7 +1536,7 @@ async function deletePlant() {
   for (const pid of (editing.photos || [])) await DB.del('photos', pid).catch(() => {});
   await DB.del('plants', editing.id);
   plants = plants.filter(x => x.id !== editing.id);
-  drawMarkers(); renderList(); closeSheet('sheetPlant');
+  drawMarkers(); renderList(); majBadge(); closeSheet('sheetPlant');
   toast('Plante supprimée');
   editing = null;
 }
@@ -1370,10 +1551,16 @@ async function renderPhotos() {
     const url = URL.createObjectURL(rec.blob); objectUrls.push(url);
     editPhotos.push({ id: pid, url });
     const fig = el('figure');
-    fig.innerHTML = `<img src="${url}" alt=""><button class="rm" data-rm="${pid}">✕</button>`;
+    fig.innerHTML = `<img src="${url}" alt=""><button class="rm" data-rm="${pid}" aria-label="Retirer la photo">` +
+      `<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="pointer-events:none">` +
+      `<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>`;
     box.appendChild(fig);
   }
-  const add = el('button', 'addphoto', '📷');
+  const add = el('button', 'addphoto',
+    '<svg class="ic" style="width:26px;height:26px" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.3-2h6.8l1.3 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/>' +
+    '<circle cx="12" cy="13" r="3.6"/></svg>');
+  add.setAttribute('aria-label', 'Ajouter une photo');
   add.onclick = () => $('#camInput').click();
   box.appendChild(add);
 }
@@ -1437,30 +1624,110 @@ function renderList() {
     const item = el('div', 'item');
     const etat = p.etat === 'mort' ? ' · mort' : p.etat === 'prevu' ? ' · à planter' : p.etat === 'souffre' ? ' · souffre' : '';
     const meta = [p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · ');
-    item.innerHTML = `<span class="dot" style="background:${strateColor(p.strate)}${p.etat === 'mort' ? ';opacity:.4' : ''}"></span>
+    item.innerHTML = `<span class="sym${p.etat === 'mort' ? ' dead' : ''}" style="${p.etat === 'mort' ? 'opacity:.45' : ''}">${symbole(p, 26)}</span>
       <span class="t"><b>${esc(p.nom)}</b><small>${esc(meta)}${etat}</small></span><span class="go">›</span>`;
     item.onclick = () => { closeSheet('sheetList'); openPlant(p.id); };
     box.appendChild(item);
   });
 }
 
-/* ---------------------------- GPS ---------------------------- */
-function locate(then) {
+/* ---------------------------- GPS ----------------------------
+   Un relevé unique sous les arbres donne 10 à 20 m. On écoute donc
+   plusieurs secondes, on écarte les relevés nettement moins précis que
+   le meilleur, et on moyenne le reste en pondérant par 1/précision² :
+   c'est ce qui fait tomber l'erreur à quelques mètres. */
+const GPS_CIBLE = 4, GPS_DUREE = 60000, GPS_MIN = 6;
+let gpsSession = null;
+
+function gpsMoyenne(ech) {
+  const best = Math.min(...ech.map(s => s.acc));
+  const garde = ech.filter(s => s.acc <= Math.max(best * 1.6, best + 3)).slice(-16);
+  let W = 0, la = 0, ln = 0;
+  garde.forEach(s => { const w = 1 / (s.acc * s.acc); W += w; la += s.lat * w; ln += s.lng * w; });
+  return { lat: la / W, lng: ln / W, n: garde.length,
+    acc: Math.max(best / Math.sqrt(garde.length), best * 0.6) };
+}
+
+function gpsStop() {
+  if (!gpsSession) return;
+  if (gpsSession.watch != null) navigator.geolocation.clearWatch(gpsSession.watch);
+  clearInterval(gpsSession.tick);
+  gpsSession = null;
+  $('#gpsbar').classList.remove('on');
+}
+
+function showMe(lat, lng, acc) {
+  if (meLayer) map.removeLayer(meLayer);
+  meLayer = L.layerGroup([
+    L.circle([lat, lng], { radius: Math.max(acc, 2), color: '#2f7d3a', weight: 1, fillOpacity: .12 }),
+    L.circleMarker([lat, lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#2f7d3a', fillOpacity: 1 }),
+  ]).addTo(map);
+}
+
+/* Relevé précis. onDone reçoit la position moyennée. */
+function locate(onDone, opts = {}) {
   if (!navigator.geolocation) { toast('GPS indisponible sur cet appareil'); return; }
-  toast('Recherche du signal GPS…', 8000);
-  navigator.geolocation.getCurrentPosition(pos => {
+  gpsStop();
+  const bar = $('#gpsbar');
+  bar.classList.add('on');
+  const t0 = Date.now();
+  gpsSession = { ech: [], watch: null, tick: null, onDone, quick: !!opts.quick };
+
+  const rendu = () => {
+    const n = gpsSession.ech.length;
+    const s = Date.now() - t0;
+    if (!n) {
+      $('#gpsVal').textContent = '…';
+      $('#gpsSub').textContent = `Recherche du signal · ${Math.round(s / 1000)} s`;
+      $('#gpsJauge').style.width = '0%';
+      return;
+    }
+    const m = gpsMoyenne(gpsSession.ech);
+    $('#gpsVal').textContent = '± ' + (m.acc < 10 ? m.acc.toFixed(1) : Math.round(m.acc)) + ' m';
+    $('#gpsSub').textContent = `${m.n} relevés retenus sur ${n} · ${Math.round(s / 1000)} s`;
+    const p = Math.max(4, Math.min(100, (GPS_CIBLE / Math.max(m.acc, GPS_CIBLE)) * 100));
+    $('#gpsJauge').style.width = p + '%';
+    $('#gpsJauge').style.background = m.acc <= GPS_CIBLE ? '#2f7d3a' : m.acc <= 10 ? '#d99a1c' : '#c2365e';
+    $('#gpsOk').disabled = false;
+  };
+
+  const finir = () => {
+    if (!gpsSession || !gpsSession.ech.length) { gpsStop(); toast('Position GPS introuvable', 4000); return; }
+    const m = gpsMoyenne(gpsSession.ech);
+    const cb = gpsSession.onDone;
+    gpsStop();
+    showMe(m.lat, m.lng, m.acc);
+    map.setView([m.lat, m.lng], Math.max(map.getZoom(), 19));
+    toast(`Position à ± ${m.acc < 10 ? m.acc.toFixed(1) : Math.round(m.acc)} m (${m.n} relevés)`, 3600);
+    if (cb) cb(m.lat, m.lng, m.acc, m.n);
+  };
+
+  gpsSession.finir = finir;
+  gpsSession.tick = setInterval(() => {
+    if (!gpsSession) return;
+    rendu();
+    const s = Date.now() - t0;
+    if (s > GPS_DUREE) { finir(); return; }
+    if (gpsSession.ech.length >= GPS_MIN) {
+      const m = gpsMoyenne(gpsSession.ech);
+      if (m.acc <= GPS_CIBLE && s > 6000) finir();      // assez précis : on s'arrête
+    }
+  }, 500);
+
+  gpsSession.watch = navigator.geolocation.watchPosition(pos => {
+    if (!gpsSession) return;
     const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-    if (meLayer) map.removeLayer(meLayer);
-    meLayer = L.layerGroup([
-      L.circle([lat, lng], { radius: Math.max(accuracy, 3), color: '#7bc96f', weight: 1, fillOpacity: .12 }),
-      L.circleMarker([lat, lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#7bc96f', fillOpacity: 1 }),
-    ]).addTo(map);
-    map.setView([lat, lng], Math.max(map.getZoom(), 19));
-    toast(`Position trouvée (± ${Math.round(accuracy)} m)`);
-    if (then) then(lat, lng, accuracy);
+    const acc = accuracy && isFinite(accuracy) ? accuracy : 99;
+    if (acc > 80) return;                                // relevé réseau : inutilisable
+    gpsSession.ech.push({ lat, lng, acc, t: Date.now() });
+    showMe(lat, lng, acc);
+    if (gpsSession.ech.length === 1) map.setView([lat, lng], Math.max(map.getZoom(), 18));
+    rendu();
   }, err => {
-    toast(err.code === 1 ? 'Autorisez la localisation pour utiliser le GPS' : 'Position GPS introuvable', 4000);
-  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    if (err.code === 1) { gpsStop(); toast('Autorisez la localisation pour utiliser le GPS', 4500); }
+  }, { enableHighAccuracy: true, timeout: GPS_DUREE, maximumAge: 0 });
+
+  rendu();
 }
 
 /* ---------------------------- météo ---------------------------- */
@@ -1486,8 +1753,13 @@ async function loadWeather() {
     const r = await fetch(u, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    // Open-Meteo renvoie l'altitude du point : elle cale le calendrier local
+    if (isFinite(d.elevation) && d.elevation !== settings.altitude) {
+      settings.altitude = d.elevation; saveSettings();
+    }
     await DB.put('kv', { k: 'weather', v: d, at: Date.now() });
     renderWeather(d, null);
+    majBadge();
   } catch (e) {
     const cached = await DB.get('kv', 'weather').catch(() => null);
     if (cached?.v) renderWeather(cached.v, cached.at);
@@ -1509,10 +1781,10 @@ function renderWeather(d, cachedAt) {
   if (frostIdx >= 0) {
     const when = frostIdx === 0 ? "aujourd'hui" : frostIdx === 1 ? 'demain'
       : new Date(day.time[frostIdx]).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    html += `<div class="alert frost">❄︎ <b>Gel annoncé ${when}</b> : ${fmt(day.temperature_2m_min[frostIdx], '°C')}.
+    html += `<div class="alert frost"><b>Gel annoncé ${when}</b> : ${fmt(day.temperature_2m_min[frostIdx], '°C')}.
       Protégez les jeunes plants et les fruitiers en fleur.</div>`;
   }
-  if (rain7 < 3) html += `<div class="alert">💧 Moins de 3 mm de pluie prévus sur 7 jours — surveillez l'arrosage des plantations récentes.</div>`;
+  if (rain7 < 3) html += `<div class="alert">Moins de 3 mm de pluie prévus sur 7 jours — surveillez l'arrosage des plantations récentes.</div>`;
 
   html += `<div class="wnow"><b>${fmt(c.temperature_2m, '°')}</b><span>${WMO[c.weather_code] || '—'}</span></div>
     <div class="wgrid">
@@ -1529,7 +1801,7 @@ function renderWeather(d, cachedAt) {
       <div class="mx">${fmt(mx, '°')}</div><div class="mn">${fmt(mn, '°')}</div>
       <div class="pr">${pr ? pr.toFixed(1) + ' mm' : '—'}</div></div>`;
   });
-  html += `</div><div class="hint" style="margin-top:14px">Relevé pour ${settings.lat.toFixed(4)}, ${settings.lon.toFixed(4)} · source Open-Meteo</div>
+  html += `</div><div class="hint" style="margin-top:14px">Relevé pour ${settings.lat.toFixed(4)}, ${settings.lon.toFixed(4)}${isFinite(settings.altitude) ? ` · ${Math.round(settings.altitude)} m` : ''} · source Open-Meteo</div>
     <button class="btn" onclick="loadWeather()">Actualiser</button>`;
   $('#weatherBody').innerHTML = html;
 }
@@ -1786,7 +2058,7 @@ async function seedInventory() {
   plants = await DB.all('plants');
   drawMarkers(); renderList(); loadSettingsForm();
   closeSheet('sheetMenu');
-  toast(`${recs.length} végétaux ajoutés — activez ✋ pour les glisser en place`, 5200);
+  toast(`${recs.length} végétaux ajoutés — activez le mode déplacement pour les glisser en place`, 5200);
 }
 
 /* ---------------------------- fonds : liste ---------------------------- */
@@ -1810,6 +2082,10 @@ function wire() {
 
   $('#btnAdd').onclick = () => startPlacement('new');
   $('#btnMove').onclick = () => { readForm(); startPlacement('move'); };
+  $('#btnMoveGps').onclick = () => {
+    readForm(); startPlacement('move');
+    locate((lat, lng, acc, n) => { lastFix = { acc, n }; commitPlacement(L.latLng(lat, lng)); });
+  };
   $('#placeOk').onclick = () => commitPlacement(null);
   $('#placeCancel').onclick = () => { endPlacement(); if (editing) openSheet('sheetPlant'); };
 
@@ -1820,21 +2096,24 @@ function wire() {
   $('#q').oninput = e => { query = e.target.value; renderList(); drawMarkers(); };
 
   $('#btnWeather').onclick = () => { openSheet('sheetWeather'); loadWeather(); };
+  $('#btnTasks').onclick = () => { openSheet('sheetTasks'); renderTaches(); };
   $('#btnLayers').onclick = () => { renderLayerList(); openSheet('sheetLayers'); };
   $('#btnMenu').onclick = () => { loadSettingsForm(); openSheet('sheetMenu'); };
   $('#btnDrag').onclick = () => toggleDrag();
 
-  $('#btnGps').onclick = () => locate((lat, lng) => {
-    if (placeMode) commitPlacement(L.latLng(lat, lng));
+  $('#btnGps').onclick = () => locate((lat, lng, acc, n) => {
+    if (placeMode) { lastFix = { acc, n }; commitPlacement(L.latLng(lat, lng)); }
   });
   $('#btnHere').onclick = () => locate((lat, lng) => {
     settings.lat = lat; settings.lon = lng; loadSettingsForm();
     toast('Centre de la parcelle mis à jour');
   });
+  $('#gpsCancel').onclick = () => { gpsStop(); toast('Relevé arrêté'); };
+  $('#gpsOk').onclick = () => { if (gpsSession && gpsSession.finir) gpsSession.finir(); };
 
   $('#camInput').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(f); };
   $('#photos').onclick = e => {
-    const id = e.target.dataset?.rm; if (!id || !editing) return;
+    const id = e.target.closest('[data-rm]')?.dataset.rm; if (!id || !editing) return;
     editing.photos = editing.photos.filter(x => x !== id);
     DB.del('photos', id).catch(() => {});
     renderPhotos(); toast('Photo retirée');
@@ -1894,10 +2173,11 @@ async function boot() {
 
   if (!plants.length) {
     const msg = SEED.length
-      ? 'Ouvrez ⚙️ → « Charger mon inventaire » pour démarrer'
-      : 'Touchez 📍 pour centrer sur votre parcelle, puis ＋ Planter';
+      ? 'Ouvrez les réglages pour charger votre inventaire'
+      : 'Touchez la cible pour vous localiser, puis Planter';
     setTimeout(() => toast(msg, 6000), 1200);
   }
+  majBadge();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
@@ -1905,6 +2185,661 @@ async function boot() {
 }
 window.loadWeather = loadWeather;
 document.addEventListener('DOMContentLoaded', boot);
+
+
+/* ======================= Calendrier d'entretien =======================
+   Les interventions découlent de la famille botanique du végétal, pas de
+   son nom : un prunier se taille après récolte, un pommier en hiver. La
+   météo ne crée pas de tâche, elle dit quel jour de la fenêtre convient :
+   on ne taille pas sur gel, on ne traite pas avant la pluie.            */
+
+const FAMILLE_RULES = [
+  ['pecher',     /p[eê]cher|persica|nectarine|brugnon/],
+  ['kaki',       /diospyros|kaki|plaquemine/],
+  ['noyaux',     /cerisier|prunier|abricotier|armeniaca|prunus avium|prunus domestica|reine-?claude|mirabelle|quetsche|ragouminier|tomentosa/],
+  ['pepins',     /malus|pommier|pyrus|poirier|nashi|cognassier|cydonia|alisier|sorbus|aubepine|aub[eé]pine/],
+  ['framboise',  /framboise|framboisier|rubus idaeus/],
+  ['petitfruit', /groseill|cassis|caseill|ribes|myrtill|vaccinium|aronia/],
+  ['liane',      /vigne|vitis|kiwi|actinidia|liane|grimpant|houblon/],
+  ['noix',       /juglans|noyer|noisetier|corylus|ch[aâ]taign|casta/],
+  ['aromatique', /lavand|thym|romarin|rosmarinus|sauge|salvia|origan|menthe|h[yi]sope/],
+  ['haie',       /^haie|charmille|troene|troène|laurier|photinia|pyracantha/],
+  ['arbuste',    /goumi|elaeagnus|cornouiller|cornus|asimin|goyavier|acca|feijoa|poivrier|zanthoxylum|goji|lycium|sureau|argousier|m[uû]rier/],
+];
+
+function familleDe(p) {
+  const t = sansAccent(`${p.nom} ${p.espece} ${p.variete}`);
+  for (const [f, re] of FAMILLE_RULES) if (re.test(t)) return f;
+  if (p.strate === 'haie') return 'haie';
+  if (p.strate === 'aromatique' || p.strate === 'medicinale') return 'aromatique';
+  if (p.strate === 'petitfruit') return 'petitfruit';
+  if (p.strate === 'liane') return 'liane';
+  if (p.strate === 'arbuste') return 'arbuste';
+  if (p.strate === 'canopee' || p.strate === 'arbre') return 'pepins';
+  return null;
+}
+
+/* du / au : [mois, jour]. saison : sert au décalage d'altitude.
+   meteo : 'horsGel' (taille), 'sec' (traitement cuprique), 'douxEtSec'.
+   Fenêtres établies pour un verger de plaine ; l'altitude les décale. */
+const INTERVENTIONS = {
+  pepins: [
+    { id: 'taille-hiver', t: 'Taille de fructification', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
+      c: "Pommiers, poiriers et cognassiers se taillent en dormance, hors gel et hors fortes pluies. En climat froid, viser plutôt la fin d'hiver : les plaies cicatrisent à la reprise." },
+    { id: 'eclaircissage', t: 'Éclaircissage des fruits', du: [5, 25], au: [6, 30], saison: 'printemps',
+      c: "Ne garder que un à deux fruits par bouquet, une fois la chute physiologique de juin passée." },
+    { id: 'taille-vert', t: 'Taille en vert', du: [7, 15], au: [9, 15], saison: 'ete',
+      c: "Sur formes palissées surtout : former les boutons à fruits et faire entrer la lumière. S'arrêter à l'aoûtement, quand les pousses brunissent." },
+    { id: 'recolte', t: 'Récolte', du: [9, 1], au: [10, 31], saison: 'automne',
+      c: "Le fruit mûr se détache quand on le bascule à l'horizontale, sans tirer." },
+    { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
+      c: "Argile et eau sur le tronc et les charpentières : limite les abris d'insectes et protège l'écorce des écarts de température." },
+  ],
+  noyaux: [
+    { id: 'taille-apres-recolte', t: 'Taille après récolte', du: [8, 1], au: [9, 30], saison: 'ete', meteo: 'sec',
+      c: "Jamais en hiver : les Prunus cicatrisent mal au froid et les plaies ouvrent la porte à la gommose, au chancre et au monilia. Cerisier fin août à fin septembre, prunier mi-août à mi-septembre, abricotier fin août à début septembre." },
+    { id: 'recolte', t: 'Récolte', du: [6, 1], au: [9, 15], saison: 'ete',
+      c: "Cerises de juin à juillet, abricots en juillet-août, prunes et mirabelles d'août à septembre." },
+    { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
+      c: "Le badigeon remplace la taille d'hiver qu'on ne fait pas : il protège l'écorce sans ouvrir de plaie." },
+  ],
+  pecher: [
+    { id: 'cloque-automne', t: 'Traitement cuprique, chute des feuilles', du: [10, 15], au: [11, 30], saison: 'automne', meteo: 'sec',
+      c: "Le traitement le plus important de l'année. Quand 50 à 75 % des feuilles sont tombées, sur bois nu, sans pluie dans les 48 h. Ramasser et détruire les feuilles tombées." },
+    { id: 'cloque-printemps', t: 'Traitement cuprique, gonflement des bourgeons', du: [1, 20], au: [3, 5], saison: 'printemps', meteo: 'sec',
+      c: "Second passage avant l'ouverture des bourgeons. Après le débourrement, le cuivre brûle les jeunes feuilles : c'est la dernière fenêtre utile." },
+    { id: 'taille-prefloraison', t: 'Taille de fin d\'hiver', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
+      c: "Le pêcher fructifie sur le bois de l'année : tailler au gonflement des bourgeons ou à la floraison, quand on distingue boutons à fleurs et boutons à bois." },
+    { id: 'taille-vert', t: 'Taille en vert', du: [6, 15], au: [8, 31], saison: 'ete',
+      c: "Supprimer les gourmands, aérer, découvrir les fruits. Dernière intervention fin août." },
+    { id: 'recolte', t: 'Récolte', du: [7, 15], au: [9, 10], saison: 'ete',
+      c: "Le pêcher ne mûrit plus après cueillette : récolter à pleine maturité, en plusieurs passages." },
+  ],
+  kaki: [
+    { id: 'taille-legere', t: 'Taille légère de formation', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
+      c: "Le kaki fructifie sur les pousses de l'année issues du bois de l'an passé : une taille légère suffit, sans rabattre sévèrement." },
+    { id: 'recolte', t: 'Récolte', du: [10, 20], au: [11, 30], saison: 'automne',
+      c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée." },
+  ],
+  petitfruit: [
+    { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
+      c: "Groseilliers, cassissiers et caseilliers fructifient sur le bois jeune : supprimer le bois de plus de trois ans, garder huit à dix branches vigoureuses." },
+    { id: 'bouturage', t: 'Bouturage de bois sec', du: [11, 1], au: [12, 20], saison: 'automne',
+      c: "Rameaux de l'année, 20 à 25 cm, enterrés aux trois quarts dans un substrat drainant : la reprise est presque assurée." },
+    { id: 'recolte', t: 'Récolte', du: [6, 15], au: [8, 10], saison: 'ete',
+      c: "Récolter par grappes entières, tôt le matin." },
+  ],
+  framboise: [
+    { id: 'taille-cannes', t: 'Taille des cannes', du: [2, 10], au: [3, 20], saison: 'printemps',
+      c: "Non remontantes : couper au ras les cannes qui ont fructifié, garder les jeunes. Remontantes : tout rabattre pour une seule récolte d'automne, ou garder les cannes pour deux récoltes." },
+    { id: 'recolte', t: 'Récolte', du: [7, 1], au: [10, 5], saison: 'ete',
+      c: "Cueillir tous les deux jours en pleine production." },
+  ],
+  liane: [
+    { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
+      c: "Vigne et kiwi se taillent après la chute des feuilles et avant le débourrement. Terminer avant la montée de sève, sinon la plante pleure. Éviter en dessous de −5 °C : le bois devient cassant." },
+    { id: 'rognage', t: 'Rognage et palissage', du: [6, 1], au: [8, 31], saison: 'ete',
+      c: "Rentrer les pousses dans les fils, rogner au-dessus de la dernière grappe. S'arrêter fin août." },
+  ],
+  noix: [
+    { id: 'taille-ete', t: "Taille de fin d'été", du: [7, 15], au: [9, 15], saison: 'ete', meteo: 'sec',
+      c: "Le noyer saigne abondamment s'il est taillé en hiver ou au printemps. Intervenir quand l'arbre est encore en feuilles, et finir assez tôt pour que les plaies cicatrisent avant le gel." },
+    { id: 'recolte', t: 'Récolte', du: [9, 15], au: [10, 31], saison: 'automne',
+      c: "Ramasser au sol dès la chute, laver, puis sécher à plat, à l'ombre et à l'air." },
+  ],
+  arbuste: [
+    { id: 'taille-apres-fructification', t: 'Taille légère après fructification', du: [9, 1], au: [10, 31], saison: 'automne',
+      c: "Cornouillers, goumis, poivriers et goyaviers fructifient sur bois de deux ans : juste de quoi aérer et contenir." },
+    { id: 'paillage', t: 'Paillage et compost au pied', du: [11, 1], au: [12, 31], saison: 'automne',
+      c: "Paillage épais avant les grands froids, dégagé du collet sur une largeur de main." },
+  ],
+  aromatique: [
+    { id: 'rabattage', t: 'Rabattage de printemps', du: [3, 15], au: [4, 20], saison: 'printemps',
+      c: "Lavandes, thyms, romarins et sauges se rabattent d'un tiers sur bois vivant. Jamais sur le vieux bois nu : il ne repart pas." },
+    { id: 'taille-apres-floraison', t: 'Taille après floraison', du: [8, 1], au: [9, 20], saison: 'ete',
+      c: "Couper les hampes florales et reformer la boule, assez tôt pour que les pousses s'aoûtent avant l'hiver." },
+  ],
+  haie: [
+    { id: 'taille-automne', t: "Taille d'automne", du: [9, 1], au: [10, 31], saison: 'automne',
+      c: "La meilleure fenêtre : les jeunes sont envolés, la pousse est terminée, les gelées ne sont pas là. La taille est interdite du 16 mars au 15 août sur les parcelles déclarées à la PAC, et déconseillée à tous sur cette période." },
+    { id: 'taille-fin-hiver', t: 'Taille de fin d\'hiver', du: [2, 1], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
+      c: "Dernière fenêtre avant la nidification : terminer impérativement le 15 mars." },
+  ],
+};
+
+/* ---- climat local : l'altitude décale le calendrier ----
+   Le débourrement recule d'environ 2 à 3 jours par 100 m. On prend 2,5 j
+   au-dessus d'une référence de plaine à 200 m pour tout ce qui dépend du
+   printemps, et l'inverse à l'automne, qui arrive plus tôt en altitude. */
+const ALT_REF = 200;
+function decalageJours(saison) {
+  const alt = settings.altitude;
+  if (!isFinite(alt)) return 0;
+  const d = (alt - ALT_REF) / 100;
+  const j = saison === 'printemps' ? 2.5 * d
+    : saison === 'hiver' ? 1.5 * d
+    : saison === 'ete' ? 1.5 * d
+    : saison === 'automne' ? -1.5 * d : 0;
+  return Math.max(-21, Math.min(21, Math.round(j)));
+}
+
+/* ---- fenêtres : une période peut enjamber le 31 décembre ---- */
+function fenetre(iv, annee) {
+  const [m1, j1] = iv.du, [m2, j2] = iv.au;
+  const chevauche = (m2 < m1) || (m2 === m1 && j2 < j1);
+  const dec = decalageJours(iv.saison);
+  const du = new Date(annee, m1 - 1, j1 + dec);
+  const au = new Date(chevauche ? annee + 1 : annee, m2 - 1, j2 + dec, 23, 59, 59);
+  return { du, au, dec };
+}
+
+/* La fenêtre en cours ou la prochaine, à partir d'aujourd'hui. */
+function prochaineFenetre(iv, now) {
+  for (const a of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+    const f = fenetre(iv, a);
+    if (now <= f.au) return { ...f, saison: a };
+  }
+  return null;
+}
+
+const JOUR = 86400000;
+const fmtJour = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+/* ---- météo : quel jour de la fenêtre convient ---- */
+function conseilMeteo(iv, f, meteo) {
+  if (!iv.meteo || !meteo || !meteo.daily || !meteo.daily.time) return null;
+  const { time, temperature_2m_min: tmin, precipitation_sum: pluie } = meteo.daily;
+  const bons = [], mauvais = [];
+  time.forEach((t, i) => {
+    const d = new Date(t + 'T12:00:00');
+    if (d < f.du || d > f.au) return;
+    const gel = tmin[i] != null && tmin[i] <= 0;
+    const mouille = pluie[i] != null && pluie[i] >= 1;
+    const lendemain = pluie[i + 1] != null && pluie[i + 1] >= 1;
+    let ok = true;
+    if (iv.meteo === 'horsGel' && gel) ok = false;
+    if (iv.meteo === 'sec' && (mouille || lendemain)) ok = false;
+    if (iv.meteo === 'douxEtSec' && (gel || mouille)) ok = false;
+    (ok ? bons : mauvais).push(d);
+  });
+  if (!bons.length && !mauvais.length) return null;
+  if (!bons.length) {
+    return { ton: 'attendre', texte: iv.meteo === 'horsGel'
+      ? 'Gel annoncé toute la semaine — attendre un redoux'
+      : 'Pluie annoncée toute la semaine — attendre une fenêtre sèche' };
+  }
+  const j = bons[0];
+  const quand = j.toDateString() === new Date().toDateString() ? "aujourd'hui"
+    : j.getTime() - Date.now() < JOUR * 1.5 ? 'demain' : fmtJour(j);
+  return { ton: 'bon', texte: (iv.meteo === 'sec' ? 'Temps sec ' : 'Sans gel ') + quand };
+}
+
+/* ---- construction de la liste ---- */
+const cleTache = (p, iv, saison) => `${p.id}|${iv.id}|${saison}`;
+
+function construireTaches(now, meteo, faites) {
+  const out = [];
+  plants.forEach(p => {
+    if (p.etat === 'mort') return;
+    const fam = familleDe(p);
+    if (!fam || !INTERVENTIONS[fam]) return;
+    INTERVENTIONS[fam].forEach(iv => {
+      const f = prochaineFenetre(iv, now);
+      if (!f) return;
+      if (f.du.getTime() - now.getTime() > 75 * JOUR) return;   // trop loin : on n'encombre pas
+      const cle = cleTache(p, iv, f.saison);
+      const fait = faites.get(cle);
+      const ouverte = now >= f.du && now <= f.au;
+      out.push({
+        cle, plante: p, iv, fam, du: f.du, au: f.au, saison: f.saison,
+        ouverte, fait: fait || null,
+        reste: Math.ceil((f.au - now) / JOUR),
+        dans: Math.ceil((f.du - now) / JOUR),
+        meteo: ouverte ? conseilMeteo(iv, f, meteo) : null,
+      });
+    });
+  });
+  out.sort((a, b) => (a.ouverte === b.ouverte ? a.au - b.au : (a.ouverte ? -1 : 1)));
+  return out;
+}
+
+async function chargerFaites() {
+  const rows = await DB.all('tasks').catch(() => []);
+  return new Map((rows || []).map(r => [r.id, r]));
+}
+
+let rerenderTimer;
+async function basculerTache(t, fait) {
+  if (fait) await DB.put('tasks', { id: t.cle, plantId: t.plante.id, tache: t.iv.id,
+    saison: t.saison, doneAt: Date.now() });
+  else await DB.del('tasks', t.cle);
+  t.fait = fait ? { doneAt: Date.now() } : null;
+  majBadge();
+  // on laisse la case cochée à l'écran, puis on réordonne une fois le doigt parti
+  clearTimeout(rerenderTimer);
+  rerenderTimer = setTimeout(() => renderTaches(), 1400);
+}
+
+/* ---- affichage : regroupé par intervention, pas par arbre ---- */
+let tachesCache = [];
+
+function grouper(liste) {
+  const g = new Map();
+  liste.forEach(t => {
+    const cle = `${t.iv.id}|${t.iv.t}|${t.saison}`;
+    if (!g.has(cle)) g.set(cle, { cle, iv: t.iv, saison: t.saison, du: t.du, au: t.au,
+      ouverte: t.ouverte, meteo: t.meteo, items: [] });
+    const gr = g.get(cle);
+    gr.items.push(t);
+    if (t.du < gr.du) gr.du = t.du;
+    if (t.au > gr.au) gr.au = t.au;
+    if (t.meteo && !gr.meteo) gr.meteo = t.meteo;
+  });
+  return [...g.values()].sort((a, b) =>
+    a.ouverte === b.ouverte ? a.au - b.au : (a.ouverte ? -1 : 1));
+}
+
+async function renderTaches() {
+  const body = $('#tasksBody');
+  const now = new Date();
+  const cached = await DB.get('kv', 'weather').catch(() => null);
+  const faites = await chargerFaites();
+  const liste = construireTaches(now, cached && cached.v, faites);
+  tachesCache = liste;
+
+  if (!liste.length) {
+    body.innerHTML = `<div class="empty">Rien de prévu dans les dix prochaines semaines.<br>
+      Les interventions apparaissent selon l'espèce de chaque végétal.</div>`;
+    return;
+  }
+
+  const groupes = grouper(liste);
+  const ouverts = groupes.filter(g => g.ouverte);
+  const aVenir = groupes.filter(g => !g.ouverte);
+  const resteTotal = liste.filter(t => t.ouverte && !t.fait).length;
+
+  const bloc = g => {
+    const faits = g.items.filter(t => t.fait).length, n = g.items.length;
+    const tout = faits === n;
+    const quand = g.ouverte
+      ? `Jusqu'au ${fmtJour(g.au)}`
+      : `À partir du ${fmtJour(g.du)} · dans ${Math.ceil((g.du - now) / JOUR)} j`;
+    const meteo = g.ouverte && g.meteo
+      ? `<span class="tmeteo ${g.meteo.ton}">${esc(g.meteo.texte)}</span>` : '';
+    const lignes = g.items
+      .slice().sort((a, b) => (a.fait ? 1 : 0) - (b.fait ? 1 : 0) || a.plante.nom.localeCompare(b.plante.nom, 'fr'))
+      .map(t => `<div class="tplant${t.fait ? ' done' : ''}">
+          <button class="tbox" data-toggle="${esc(t.cle)}" role="checkbox"
+            aria-checked="${t.fait ? 'true' : 'false'}" aria-label="${t.fait ? 'Rouvrir' : 'Marquer fait'}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </button>
+          <button class="tlien" data-fiche="${esc(t.cle)}">
+            <span class="tsym">${symbole(t.plante, 22)}</span>
+            <span class="tnom">${esc(t.plante.nom)}</span>
+            <span class="tgo">Comment faire</span>
+          </button>
+        </div>`).join('');
+    return `<section class="tgroup${tout ? ' tout' : ''}">
+      <div class="thead">
+        <div class="tinfo">
+          <b>${esc(g.iv.t)}</b>
+          <small class="tquand">${esc(quand)}</small>
+        </div>
+        <span class="tcount">${faits}/${n}</span>
+      </div>
+      ${meteo}
+      <p class="tconseil">${esc(g.iv.c)}</p>
+      <div class="tplants">${lignes}</div>
+      <button class="tall" data-all="${esc(g.cle)}" data-on="${tout ? '0' : '1'}">
+        ${tout ? 'Tout rouvrir' : 'Tout marquer fait'}</button>
+    </section>`;
+  };
+
+  body.innerHTML =
+    `<p class="tsummary">${resteTotal
+      ? `<b>${resteTotal}</b> intervention${resteTotal > 1 ? 's' : ''} à faire en ce moment`
+      : 'Rien d\'urgent en ce moment'} · ${aVenir.length} à venir</p>` +
+    (ouverts.length ? `<h3 class="tsec">En ce moment</h3>${ouverts.map(bloc).join('')}` : '') +
+    (aVenir.length ? `<h3 class="tsec">À venir</h3>${aVenir.map(bloc).join('')}` : '');
+
+  body.querySelectorAll('[data-toggle]').forEach(c => {
+    c.onclick = () => {
+      const t = tachesCache.find(x => x.cle === c.dataset.toggle);
+      if (!t) return;
+      const fait = !t.fait;
+      c.parentElement.classList.toggle('done', fait);
+      c.setAttribute('aria-checked', fait ? 'true' : 'false');
+      basculerTache(t, fait);
+    };
+  });
+  body.querySelectorAll('[data-fiche]').forEach(b => {
+    b.onclick = () => ouvrirFiche(b.dataset.fiche);
+  });
+  body.querySelectorAll('[data-all]').forEach(b => {
+    b.onclick = async () => {
+      const g = grouper(tachesCache).find(x => x.cle === b.dataset.all);
+      if (!g) return;
+      const on = b.dataset.on === '1';
+      for (const t of g.items) {
+        if (on && !t.fait) await DB.put('tasks', { id: t.cle, plantId: t.plante.id,
+          tache: t.iv.id, saison: t.saison, doneAt: Date.now() });
+        if (!on && t.fait) await DB.del('tasks', t.cle);
+      }
+      await renderTaches(); majBadge();
+      toast(on ? `${g.items.length} végétaux marqués faits` : 'Intervention rouverte');
+    };
+  });
+}
+
+async function majBadge() {
+  const now = new Date();
+  const cached = await DB.get('kv', 'weather').catch(() => null);
+  const faites = await chargerFaites();
+  const n = construireTaches(now, cached && cached.v, faites).filter(t => t.ouverte && !t.fait).length;
+  const b = $('#tasksBadge');
+  if (!b) return;
+  b.textContent = n > 99 ? '99+' : String(n);
+  b.style.display = n ? 'grid' : 'none';
+}
+
+/* ---- fiche « comment faire » ---- */
+let ficheCourante = null;
+
+function ouvrirFiche(cle) {
+  const t = tachesCache.find(x => x.cle === cle);
+  if (!t) return;
+  ficheCourante = t;
+  const f = fiche(t);
+  const p = t.plante;
+  const liste = (titre, arr, cls) => arr && arr.length
+    ? `<h4 class="fh ${cls}">${titre}</h4><ul class="fl ${cls}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const dec = decalageJours(t.iv.saison);
+  const alt = isFinite(settings.altitude) ? Math.round(settings.altitude) : null;
+  const calage = dec && alt
+    ? `<p class="fcal">Fenêtre décalée de ${dec > 0 ? '+' : ''}${dec} jours pour ${alt} m d'altitude.</p>` : '';
+
+  $('#howtoTitle').textContent = t.iv.t;
+  $('#howtoBody').innerHTML = `
+    <div class="fplante">${symbole(p, 30)}<div>
+      <b>${esc(p.nom)}</b>
+      <small>${esc([p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · '))}</small>
+    </div></div>
+    <p class="ffen">${t.ouverte ? `Fenêtre ouverte jusqu'au ${fmtJour(t.au)}` : `Fenêtre du ${fmtJour(t.du)} au ${fmtJour(t.au)}`}</p>
+    ${calage}
+    ${t.meteo ? `<span class="tmeteo ${t.meteo.ton}">${esc(t.meteo.texte)}</span>` : ''}
+    <p class="fintro">${esc(t.iv.c)}</p>
+    ${f && f.special ? `<p class="fspecial">${esc(f.special)}</p>` : ''}
+    ${f ? liste("Points d'attention", f.att, 'att') : ''}
+    ${f ? liste('Le geste', f.gestes, 'ges') : ''}
+    ${f ? liste('À éviter', f.eviter, 'evi') : ''}
+    ${f ? '' : '<p class="fintro">Pas de fiche détaillée pour cette intervention.</p>'}
+    <button class="btn primary" id="howtoDone">${t.fait ? 'Rouvrir cette tâche' : 'Marquer comme fait'}</button>`;
+
+  $('#howtoDone').onclick = async () => {
+    await basculerTache(t, !t.fait);
+    closeSheet('sheetHowto');
+    setTimeout(() => renderTaches(), 150);
+    toast(t.fait ? `« ${t.iv.t} » fait sur ${p.nom}` : 'Tâche rouverte');
+  };
+  openSheet('sheetHowto');
+}
+
+
+/* ======================= Fiches techniques =======================
+   Ce qu'on regarde avant de couper, le geste, et l'erreur à ne pas
+   faire. Par famille et par intervention ; quelques précisions
+   s'ajoutent selon l'espèce. */
+const TECHNIQUES = {
+  'pepins/taille-hiver': {
+    att: ["Outil désinfecté entre deux arbres : le chancre et le feu bactérien passent par les lames.",
+          "Pas de gel dans les deux jours, pas de pluie battante : la plaie doit sécher.",
+          "Bourgeons à fruits (gros, ronds, duveteux) contre bourgeons à bois (plats, pointus) : apprendre à les distinguer avant de couper."],
+    gestes: ["Supprimer d'abord le bois mort, le bois malade, puis les branches qui se croisent ou rentrent vers le centre.",
+             "Enlever les gourmands verticaux : ils ne fructifient pas.",
+             "Conserver les coursonnes, ces rameaux courts et ridés qui portent les fruits.",
+             "Couper en biseau juste au-dessus d'un œil tourné vers l'extérieur, sans laisser de chicot."],
+    eviter: ["Rabattre sévèrement un arbre déjà formé : il répond par une forêt de gourmands.",
+             "Couper plus d'un quart de la ramure en une saison.",
+             "Mastiquer les plaies : on enferme l'humidité, l'arbre cicatrise mieux seul."],
+  },
+  'pepins/eclaircissage': {
+    att: ["Attendre la chute physiologique de juin : l'arbre élimine lui-même une partie des fruits.",
+          "Un arbre surchargé une année produit peu l'année suivante : c'est l'alternance."],
+    gestes: ["Garder un à deux fruits par bouquet, le plus gros et le mieux exposé.",
+             "Espacer les fruits conservés d'une largeur de main sur la branche.",
+             "Retirer les fruits tavelés ou piqués."],
+    eviter: ["Tirer sur le fruit : pincer le pédoncule à l'ongle ou utiliser un ciseau."],
+  },
+  'pepins/taille-vert': {
+    att: ["S'arrêter à l'aoûtement : quand l'extrémité des pousses brunit et durcit, l'arbre prépare l'hiver.",
+          "Intervention légère : pas plus de 10 % de la ramure."],
+    gestes: ["Pincer les pousses de l'année au-dessus de la cinquième ou sixième feuille.",
+             "Supprimer les gourmands et les rejets du porte-greffe.",
+             "Dégager les fruits qui mûrissent à l'ombre."],
+    eviter: ["Tailler en pleine canicule : les fruits découverts brûlent au soleil."],
+  },
+  'pepins/recolte': {
+    att: ["Les pommes de garde se cueillent un peu avant maturité complète.",
+          "Les pépins bruns et le pédoncule qui se détache seul signalent la maturité."],
+    gestes: ["Basculer le fruit à l'horizontale : s'il est mûr, il se détache sans effort.",
+             "Déposer, ne pas jeter : une pomme choquée ne se garde pas.",
+             "Trier avant stockage, ne garder que les fruits sains, en cagette, au frais et à l'obscurité."],
+    eviter: ["Récolter par temps humide : les fruits se conservent mal."],
+  },
+  'pepins/badigeon': {
+    att: ["Tronc sec, température au-dessus de zéro.",
+          "Brosser l'écorce avant, sans la blesser."],
+    gestes: ["Argile verte ou bentonite délayée jusqu'à la consistance d'une pâte à crêpes épaisse.",
+             "Appliquer à la brosse du collet jusqu'aux premières charpentières.",
+             "Renouveler après un hiver très pluvieux."],
+    eviter: ["Chaux vive sur jeune écorce : elle brûle."],
+  },
+  'noyaux/taille-apres-recolte': {
+    att: ["Jamais en hiver : les plaies ouvertes au froid humide mènent à la gommose, au chancre bactérien et au monilia.",
+          "Temps sec annoncé sur plusieurs jours : la plaie doit sécher vite.",
+          "Taille légère : ces arbres supportent mal les grosses coupes."],
+    gestes: ["Supprimer le bois mort, les branches cassées et celles qui se croisent.",
+             "Aérer le centre pour que la lumière et l'air circulent.",
+             "Limiter les coupes au diamètre d'un pouce quand c'est possible."],
+    eviter: ["Rabattre une charpentière : la plaie ne cicatrisera pas.",
+             "Tailler à l'automne ou en hiver, même par beau temps."],
+    especes: {
+      cerise: "Cerisier : la fenêtre sûre est fin août à fin septembre, juste après la cueillette. C'est l'espèce la plus sensible : s'en tenir au bois mort et aux rameaux fins.",
+      prune: "Prunier : mi-août à mi-septembre, après la cueillette. Aérer le centre sans toucher aux charpentières.",
+      kaki: "Abricotier : fin août à début septembre. Il marque mal les grosses coupes ; préférer plusieurs petites interventions espacées dans le temps.",
+    },
+  },
+  'noyaux/recolte': {
+    att: ["Les fruits à noyau ne mûrissent plus après cueillette.",
+          "Récolter en plusieurs passages : tout ne mûrit pas ensemble."],
+    gestes: ["Cueillir avec le pédoncule pour les cerises : le fruit se garde mieux.",
+             "Prunes : la pruine, ce voile blanc, indique un fruit non manipulé et bien mûr.",
+             "Transformer ou congeler rapidement les surplus."],
+    eviter: ["Laisser les fruits momifiés sur l'arbre : ils abritent le monilia jusqu'au printemps."],
+  },
+  'noyaux/badigeon': {
+    att: ["Pour ces arbres, le badigeon remplace la taille d'hiver : il protège sans ouvrir de plaie."],
+    gestes: ["Brosser, puis appliquer l'argile du collet aux premières charpentières.",
+             "Profiter du passage pour retirer les fruits momifiés et les gommes."],
+    eviter: ["Badigeonner sur écorce gelée ou détrempée."],
+  },
+  'pecher/cloque-automne': {
+    att: ["C'est le passage le plus utile de l'année contre la cloque.",
+          "Attendre que 50 à 75 % des feuilles soient tombées.",
+          "Aucune pluie dans les 48 h qui suivent, sinon le produit est lessivé."],
+    gestes: ["Pulvériser sur l'ensemble des parties aériennes : rameaux, charpentières, tronc.",
+             "Mouiller jusqu'au point de ruissellement, sans excès.",
+             "Ramasser et détruire les feuilles tombées, qui portent les spores."],
+    eviter: ["Dépasser la dose prescrite : le cuivre s'accumule dans le sol.",
+             "Traiter sur feuillage encore en place."],
+  },
+  'pecher/cloque-printemps': {
+    att: ["Dernière fenêtre utile : avant l'ouverture des bourgeons.",
+          "Sur feuilles déjà sorties, le cuivre les brûle.",
+          "Une fois les feuilles cloquées, aucun traitement ne les guérit."],
+    gestes: ["Intervenir au gonflement des bourgeons, par temps sec.",
+             "Un second passage dix jours plus tard si la saison est pluvieuse.",
+             "Supprimer et brûler les rameaux porteurs de chancres."],
+    eviter: ["Attendre de voir les boursouflures rouges : il est alors trop tard pour l'année."],
+  },
+  'pecher/taille-prefloraison': {
+    att: ["Le pêcher fructifie sur le bois de l'année : sans taille, la fructification s'éloigne du tronc.",
+          "Attendre de distinguer les boutons à fleurs, ronds, des boutons à bois, pointus."],
+    gestes: ["Garder les rameaux mixtes, qui portent à la fois fleurs et feuilles.",
+             "Supprimer les rameaux chiffons, grêles et sans vigueur.",
+             "Tailler court : deux à trois yeux sur les rameaux de remplacement."],
+    eviter: ["Tailler en plein hiver ou par gel : le pêcher le supporte mal."],
+  },
+  'pecher/taille-vert': {
+    att: ["Dernière intervention fin août, pour que le bois s'aoûte."],
+    gestes: ["Supprimer les gourmands verticaux.",
+             "Dégager les fruits pour qu'ils prennent la couleur.",
+             "Pincer les pousses trop vigoureuses."],
+    eviter: ["Découvrir brutalement des fruits à l'ombre jusque-là : ils brûlent."],
+  },
+  'pecher/recolte': {
+    att: ["Le fruit ne mûrit plus une fois cueilli.", "Plusieurs passages à quelques jours d'intervalle."],
+    gestes: ["Prendre le fruit en main pleine et tourner d'un quart de tour.",
+             "Manipuler peu : la pêche se marque au doigt."],
+    eviter: ["Entasser les fruits : deux couches au maximum."],
+  },
+  'kaki/taille-legere': {
+    att: ["Le kaki fructifie sur les pousses de l'année nées sur le bois de l'an passé : tailler sévèrement supprime la récolte.",
+          "Bois cassant : vérifier les angles d'insertion des charpentières."],
+    gestes: ["Supprimer le bois mort et les rameaux qui se croisent.",
+             "Éclaircir légèrement pour faire entrer la lumière.",
+             "Raccourcir les rameaux trop longs qui plieront sous les fruits."],
+    eviter: ["Rabattre l'ensemble de la ramure.", "Tailler en pleine gelée : le bois éclate."],
+  },
+  'kaki/recolte': {
+    att: ["Variétés astringentes, dont la plupart des hybrides rustiques : immangeables tant que le fruit est ferme.",
+          "Variétés non astringentes, de type Fuyu : elles se croquent fermes, dès la récolte."],
+    gestes: ["Couper au sécateur en gardant le calice et un bout de pédoncule.",
+             "Faire blettir à l'intérieur, ou laisser sur l'arbre après une première gelée.",
+             "Les fruits tiennent après la chute des feuilles : l'arbre devient ornemental."],
+    eviter: ["Tirer sur le fruit : on arrache l'écorce du rameau."],
+  },
+  'petitfruit/taille-hiver': {
+    att: ["Ces arbustes fructifient sur le bois jeune : le vieux bois ne produit plus.",
+          "Groseillier à grappes et cassissier ne se taillent pas tout à fait pareil."],
+    gestes: ["Supprimer au ras les branches de plus de trois ans, reconnaissables à leur écorce sombre et craquelée.",
+             "Garder huit à dix branches vigoureuses réparties en gobelet.",
+             "Dégager le centre pour l'air et la lumière."],
+    eviter: ["Raccourcir toutes les branches à la même hauteur : c'est une haie, pas un fruitier."],
+  },
+  'petitfruit/bouturage': {
+    att: ["Prendre le bois sur des pieds sains et productifs.", "Garder le sens de la pousse : le haut en haut."],
+    gestes: ["Rameaux de l'année, 20 à 25 cm, coupés sous un œil en bas et au-dessus d'un œil en haut.",
+             "Enterrer aux trois quarts dans un substrat drainant, à l'abri du vent.",
+             "Repiquer en place l'automne suivant."],
+    eviter: ["Laisser sécher les boutures entre la coupe et la plantation."],
+  },
+  'petitfruit/recolte': {
+    att: ["Les groseilles se récoltent en grappes entières, pas grain par grain."],
+    gestes: ["Cueillir tôt le matin, au frais.", "Transformer dans la journée : ces fruits se gardent peu."],
+    eviter: ["Récolter mouillé : les fruits moisissent vite."],
+  },
+  'framboise/taille-cannes': {
+    att: ["Savoir si le pied est remontant ou non : le geste n'est pas le même."],
+    gestes: ["Non remontantes : couper au ras du sol les cannes brunes qui ont fructifié, garder six à huit jeunes cannes vertes par mètre.",
+             "Remontantes : tout rabattre au ras pour une seule grosse récolte d'automne.",
+             "Palisser les cannes conservées."],
+    eviter: ["Garder trop de cannes : la touffe s'épuise et les fruits sont petits."],
+  },
+  'framboise/recolte': {
+    att: ["Le fruit mûr se détache seul du réceptacle."],
+    gestes: ["Passer tous les deux jours.", "Récolter dans des contenants peu profonds."],
+    eviter: ["Entasser : la framboise s'écrase sous son propre poids."],
+  },
+  'liane/taille-hiver': {
+    att: ["Terminer avant la montée de sève, sinon la plante pleure abondamment.",
+          "Ne pas tailler en dessous de −5 °C : le bois devient cassant et les plaies cicatrisent mal.",
+          "Sur parcelle gélive, tailler tard limite les dégâts de gel de printemps."],
+    gestes: ["Vigne : garder deux à trois yeux par courson, supprimer tout le bois de l'an passé en surplus.",
+             "Kiwi : garder les rameaux ayant poussé l'an dernier sur bois de deux ans, raccourcir après le cinquième œil.",
+             "Désinfecter les lames entre deux pieds : l'esca passe par les plaies."],
+    eviter: ["Laisser de longs chicots : ils se dessèchent et ouvrent la porte aux maladies du bois."],
+  },
+  'liane/rognage': {
+    att: ["S'arrêter fin août.", "Le kiwi est dioïque : ne pas supprimer le pied mâle."],
+    gestes: ["Rentrer les pousses dans les fils au fur et à mesure.",
+             "Rogner deux feuilles au-dessus de la dernière grappe.",
+             "Effeuiller légèrement côté ombre pour aérer les grappes."],
+    eviter: ["Effeuiller côté soleil : les grappes brûlent."],
+  },
+  'noix/taille-ete': {
+    att: ["Taillé en hiver ou au printemps, le noyer saigne abondamment et s'épuise.",
+          "Intervenir quand l'arbre est encore en feuilles, assez tôt pour cicatriser avant le gel.",
+          "Le noyer produit de la juglone : ne pas pailler le potager avec ses feuilles ou son broyat."],
+    gestes: ["Se limiter au bois mort, aux branches basses gênantes et aux fourches à angle fermé.",
+             "Couper au ras du bourrelet, sans l'entamer.",
+             "Sur noisetier, recéper les plus vieilles tiges en hiver, une tige sur trois."],
+    eviter: ["Les grosses coupes : le noyer compartimente mal.", "Tailler après la mi-septembre."],
+  },
+  'noix/recolte': {
+    att: ["Le brou qui s'ouvre et la noix qui tombe seule signalent la maturité."],
+    gestes: ["Ramasser rapidement au sol, le brou tache et moisit.",
+             "Laver, puis sécher à plat, à l'ombre, dans un courant d'air, deux à trois semaines.",
+             "Conserver au sec et au frais."],
+    eviter: ["Sécher au soleil : l'amande rancit."],
+  },
+  'arbuste/taille-apres-fructification': {
+    att: ["Ces arbustes fructifient souvent sur bois de deux ans : une taille sévère supprime la récolte suivante.",
+          "Goumi et argousier fixent l'azote : les garder vigoureux profite à leurs voisins."],
+    gestes: ["Supprimer le bois mort et les branches qui se croisent.",
+             "Éclaircir d'un quart au maximum.",
+             "Recéper une vieille branche par an pour renouveler la touffe."],
+    eviter: ["Tailler les cornouillers mâles avant la floraison de février : on supprime les fleurs."],
+  },
+  'arbuste/paillage': {
+    att: ["Les jeunes plants souffrent plus du sec que du froid, même en hiver."],
+    gestes: ["Paillage de 10 à 15 cm : broyat, feuilles mortes, paille.",
+             "Dégager le collet sur une largeur de main.",
+             "Compost mûr en surface, sans enfouir."],
+    eviter: ["Pailler contre le tronc : les campagnols s'y installent et rongent l'écorce."],
+  },
+  'aromatique/rabattage': {
+    att: ["Lavande, thym et romarin ne repartent pas du vieux bois nu.",
+          "Attendre la fin des fortes gelées."],
+    gestes: ["Rabattre d'un tiers, toujours sur une partie encore feuillée.",
+             "Reformer une boule régulière.",
+             "Diviser les touffes de sauge et de menthe tous les trois ans."],
+    eviter: ["Couper dans le bois sec : la souche ne redémarre pas."],
+  },
+  'aromatique/taille-apres-floraison': {
+    att: ["Intervenir assez tôt pour que les nouvelles pousses durcissent avant l'hiver.",
+          "Laisser quelques hampes florales si l'on veut des graines ou nourrir les oiseaux."],
+    gestes: ["Couper les hampes fanées au-dessus des premières feuilles.",
+             "Reformer la boule sans toucher le vieux bois.",
+             "Récolter et faire sécher la part à conserver."],
+    eviter: ["Tailler trop tard : les pousses tendres gèlent."],
+  },
+  'haie/taille-automne': {
+    att: ["Taille interdite du 16 mars au 15 août sur les parcelles déclarées à la PAC, et déconseillée à tous sur cette période.",
+          "Inspecter la haie avant de commencer : un nid tardif ou une chauve-souris change le programme.",
+          "Vérifier l'absence de gel annoncé dans les jours qui suivent."],
+    gestes: ["Tailler en trapèze, base plus large que le sommet, pour que le bas reste garni.",
+             "Alterner : une face une année, l'autre la suivante, pour conserver abri et nourriture.",
+             "Laisser quelques porte-graines et des arbres de haut jet dans la haie champêtre."],
+    eviter: ["Le lamier sur une haie champêtre jeune : il éclate le bois.",
+             "Tailler au carré une haie champêtre : elle perd son intérêt pour la faune."],
+  },
+  'haie/taille-fin-hiver': {
+    att: ["Terminer impérativement le 15 mars : au-delà commence la nidification.",
+          "Hors gel : le bois gelé éclate sous la lame."],
+    gestes: ["Reprendre la forme en trapèze.",
+             "Recéper les sujets dégarnis à la base, un sur trois.",
+             "Profiter de l'absence de feuilles pour voir la structure."],
+    eviter: ["Attendre fin mars en se disant que personne ne niche encore."],
+  },
+};
+
+function fiche(t) {
+  const base = TECHNIQUES[`${t.fam}/${t.iv.id}`];
+  if (!base) return null;
+  const sp = base.especes && base.especes[fruitDe(t.plante)];
+  return { ...base, special: sp || null };
+}
 
 </script>
 </body>
