@@ -930,6 +930,25 @@ ul.fl.ges li::before{background:var(--accent)}
 ul.fl.evi li::before{background:var(--danger)}
 #howtoBody .btn{margin-top:18px}
 
+/* ---------- parcelles ---------- */
+.parcelbadge{font-size:11px;font-weight:700;color:#1c2119;text-align:center;
+  background:rgba(255,255,255,.88);border-radius:8px;padding:2px 6px;
+  box-shadow:0 1px 3px rgba(28,33,25,.25);white-space:nowrap}
+#parcelbar{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700;
+  background:#fff;border-radius:18px;padding:12px 14px;display:none;align-items:center;gap:11px;
+  font-size:13.5px;box-shadow:var(--sh2)}
+#parcelbar.on{display:flex}
+#parcelbar b{color:var(--accent)}
+.parcelrow{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+.parcelrow:last-of-type{border-bottom:none}
+.pr-id{flex:0 0 auto;background:var(--panel2);border-radius:10px;padding:5px 9px;
+  font-size:13px;font-weight:750;letter-spacing:.3px}
+.pr-t{flex:1;min-width:0}
+.pr-t b{display:block;font-size:14px;font-weight:650}
+.pr-t small{display:block;font-size:12px;color:var(--ink2)}
+.pr-x{width:32px;height:32px;flex:0 0 32px;border:none;border-radius:10px;
+  background:var(--panel2);color:var(--ink2);display:grid;place-items:center;padding:0}
+
 </style>
 </head>
 <body>
@@ -966,6 +985,11 @@ ul.fl.evi li::before{background:var(--danger)}
     <button class="closebtn" id="gpsCancel" aria-label="Arrêter le relevé"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </div>
   <div class="gpstrack"><div id="gpsJauge"></div></div>
+</div>
+
+<div id="parcelbar">
+  <span class="grow" id="parceltxt">Touchez une parcelle pour la <b>sélectionner</b> ou la retirer</span>
+  <button class="btn-sm" id="parcelDone">Terminé</button>
 </div>
 
 <div id="toast"></div>
@@ -1079,7 +1103,12 @@ ul.fl.evi li::before{background:var(--danger)}
     <div id="layerList"></div>
     <div class="hint">La photo aérienne IGN est la plus précise en France. Si elle ne charge pas (hors ligne), importez votre propre vue aérienne ci-dessous — elle est stockée dans le téléphone et fonctionne sans réseau.</div>
     <label class="f"><span>CALQUES</span></label>
-    <button class="btn" id="btnCadastre">Parcelles cadastrales</button>
+    <button class="btn" id="btnCadastre">Afficher le plan cadastral</button>
+    <label class="f" style="margin-top:14px"><span>MES PARCELLES</span></label>
+    <div id="parcelTotal" class="hint" style="margin-bottom:8px"></div>
+    <div id="parcelList"></div>
+    <button class="btn" id="btnParcelles">Sélectionner mes parcelles sur la carte</button>
+    <button class="btn" id="btnZoomParcelles">Cadrer sur mes parcelles</button>
     <button class="btn" id="btnImgOverlay">Importer une vue aérienne…</button>
     <input type="file" id="imgInput" accept="image/*" hidden>
     <div class="hint" id="overlayState"></div>
@@ -1353,7 +1382,10 @@ function initMap() {
     settings.lat = map.getCenter().lat; settings.lon = map.getCenter().lng;
     settings.zoom = map.getZoom(); saveSettings(true);
   });
-  map.on('click', e => { if (placeMode) commitPlacement(e.latlng); });
+  map.on('click', e => {
+    if (placeMode) { commitPlacement(e.latlng); return; }
+    if (parcelMode) toucheParcelle(e.latlng);
+  });
   // les étiquettes ne s'affichent qu'une fois assez zoomé, sinon elles se chevauchent
   const syncLabels = () => document.body.classList.toggle('zoomed', map.getZoom() >= 19);
   map.on('zoomend', syncLabels); syncLabels();
@@ -1537,7 +1569,7 @@ async function savePlant() {
   await DB.put('plants', p);
   const i = plants.findIndex(x => x.id === p.id);
   if (i >= 0) plants[i] = p; else plants.push(p);
-  drawMarkers(); renderList(); majBadge(); closeSheet('sheetPlant');
+  drawMarkers(); renderList(); majBadge(); renderParcelles(); closeSheet('sheetPlant');
   toast(`« ${p.nom} » enregistré`);
   editing = null;
 }
@@ -2118,7 +2150,7 @@ function wire() {
 
   $('#btnWeather').onclick = () => { openSheet('sheetWeather'); loadWeather(); };
   $('#btnTasks').onclick = () => { openSheet('sheetTasks'); renderTaches(); };
-  $('#btnLayers').onclick = () => { renderLayerList(); openSheet('sheetLayers'); };
+  $('#btnLayers').onclick = () => { renderLayerList(); renderParcelles(); openSheet('sheetLayers'); };
   $('#btnMenu').onclick = () => { loadSettingsForm(); openSheet('sheetMenu'); };
   $('#btnDrag').onclick = () => toggleDrag();
 
@@ -2142,6 +2174,9 @@ function wire() {
   };
 
   $('#btnCadastre').onclick = () => toggleCadastre();
+  $('#btnParcelles').onclick = () => modeParcelle(true);
+  $('#btnZoomParcelles').onclick = zoomParcelles;
+  $('#parcelDone').onclick = () => { modeParcelle(false); renderLayerList(); renderParcelles(); openSheet('sheetLayers'); };
   $('#btnImgOverlay').onclick = () => $('#imgInput').click();
   $('#imgInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importOverlay(f); };
 
@@ -2214,6 +2249,8 @@ async function boot() {
 
   const ov = await DB.get('kv', 'overlay').catch(() => null);
   if (ov) applyOverlay(ov);
+  dessinerParcelles();
+  renderParcelles();
 
   if (baseKO) {
     // ne jamais laisser croire que les données ont disparu
@@ -2271,13 +2308,15 @@ function familleDe(p) {
    Fenêtres établies pour un verger de plaine ; l'altitude les décale. */
 const INTERVENTIONS = {
   pepins: [
-    { id: 'taille-hiver', t: 'Taille de fructification', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
+    { id: 'taille-formation', t: 'Taille de formation', quand: 'jeune', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
+      c: "Les trois à quatre premières années, on construit la charpente : c'est elle qui portera l'arbre pendant cinquante ans. On ne cherche pas encore de fruits." },
+    { id: 'taille-hiver', t: 'Taille de fructification', quand: 'adulte', du: [12, 1], au: [3, 20], saison: 'hiver', meteo: 'horsGel',
       c: "Pommiers, poiriers et cognassiers se taillent en dormance, hors gel et hors fortes pluies. En climat froid, viser plutôt la fin d'hiver : les plaies cicatrisent à la reprise." },
-    { id: 'eclaircissage', t: 'Éclaircissage des fruits', du: [5, 25], au: [6, 30], saison: 'printemps',
+    { id: 'eclaircissage', t: 'Éclaircissage des fruits', quand: 'adulte', du: [5, 25], au: [6, 30], saison: 'printemps',
       c: "Ne garder que un à deux fruits par bouquet, une fois la chute physiologique de juin passée." },
     { id: 'taille-vert', t: 'Taille en vert', du: [7, 15], au: [9, 15], saison: 'ete',
       c: "Sur formes palissées surtout : former les boutons à fruits et faire entrer la lumière. S'arrêter à l'aoûtement, quand les pousses brunissent." },
-    { id: 'recolte', t: 'Récolte', du: [9, 1], au: [10, 31], saison: 'automne',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [9, 1], au: [10, 31], saison: 'automne',
       c: "Le fruit mûr se détache quand on le bascule à l'horizontale, sans tirer." },
     { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
       c: "Argile et eau sur le tronc et les charpentières : limite les abris d'insectes et protège l'écorce des écarts de température." },
@@ -2285,7 +2324,7 @@ const INTERVENTIONS = {
   noyaux: [
     { id: 'taille-apres-recolte', t: 'Taille après récolte', du: [8, 1], au: [9, 30], saison: 'ete', meteo: 'sec',
       c: "Jamais en hiver : les Prunus cicatrisent mal au froid et les plaies ouvrent la porte à la gommose, au chancre et au monilia. Cerisier fin août à fin septembre, prunier mi-août à mi-septembre, abricotier fin août à début septembre." },
-    { id: 'recolte', t: 'Récolte', du: [6, 1], au: [9, 15], saison: 'ete',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 1], au: [9, 15], saison: 'ete',
       c: "Cerises de juin à juillet, abricots en juillet-août, prunes et mirabelles d'août à septembre." },
     { id: 'badigeon', t: 'Badigeon argileux sur le tronc', du: [11, 1], au: [12, 31], saison: 'automne', meteo: 'sec',
       c: "Le badigeon remplace la taille d'hiver qu'on ne fait pas : il protège l'écorce sans ouvrir de plaie." },
@@ -2299,13 +2338,13 @@ const INTERVENTIONS = {
       c: "Le pêcher fructifie sur le bois de l'année : tailler au gonflement des bourgeons ou à la floraison, quand on distingue boutons à fleurs et boutons à bois." },
     { id: 'taille-vert', t: 'Taille en vert', du: [6, 15], au: [8, 31], saison: 'ete',
       c: "Supprimer les gourmands, aérer, découvrir les fruits. Dernière intervention fin août." },
-    { id: 'recolte', t: 'Récolte', du: [7, 15], au: [9, 10], saison: 'ete',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [7, 15], au: [9, 10], saison: 'ete',
       c: "Le pêcher ne mûrit plus après cueillette : récolter à pleine maturité, en plusieurs passages." },
   ],
   kaki: [
     { id: 'taille-legere', t: 'Taille légère de formation', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
       c: "Le kaki fructifie sur les pousses de l'année issues du bois de l'an passé : une taille légère suffit, sans rabattre sévèrement." },
-    { id: 'recolte', t: 'Récolte', du: [10, 20], au: [11, 30], saison: 'automne',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [10, 20], au: [11, 30], saison: 'automne',
       c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée." },
   ],
   petitfruit: [
@@ -2313,13 +2352,13 @@ const INTERVENTIONS = {
       c: "Groseilliers, cassissiers et caseilliers fructifient sur le bois jeune : supprimer le bois de plus de trois ans, garder huit à dix branches vigoureuses." },
     { id: 'bouturage', t: 'Bouturage de bois sec', du: [11, 1], au: [12, 20], saison: 'automne',
       c: "Rameaux de l'année, 20 à 25 cm, enterrés aux trois quarts dans un substrat drainant : la reprise est presque assurée." },
-    { id: 'recolte', t: 'Récolte', du: [6, 15], au: [8, 10], saison: 'ete',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 15], au: [8, 10], saison: 'ete',
       c: "Récolter par grappes entières, tôt le matin." },
   ],
   framboise: [
     { id: 'taille-cannes', t: 'Taille des cannes', du: [2, 10], au: [3, 20], saison: 'printemps',
       c: "Non remontantes : couper au ras les cannes qui ont fructifié, garder les jeunes. Remontantes : tout rabattre pour une seule récolte d'automne, ou garder les cannes pour deux récoltes." },
-    { id: 'recolte', t: 'Récolte', du: [7, 1], au: [10, 5], saison: 'ete',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [7, 1], au: [10, 5], saison: 'ete',
       c: "Cueillir tous les deux jours en pleine production." },
   ],
   liane: [
@@ -2331,7 +2370,7 @@ const INTERVENTIONS = {
   noix: [
     { id: 'taille-ete', t: "Taille de fin d'été", du: [7, 15], au: [9, 15], saison: 'ete', meteo: 'sec',
       c: "Le noyer saigne abondamment s'il est taillé en hiver ou au printemps. Intervenir quand l'arbre est encore en feuilles, et finir assez tôt pour que les plaies cicatrisent avant le gel." },
-    { id: 'recolte', t: 'Récolte', du: [9, 15], au: [10, 31], saison: 'automne',
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [9, 15], au: [10, 31], saison: 'automne',
       c: "Ramasser au sol dès la chute, laver, puis sécher à plat, à l'ombre et à l'air." },
   ],
   arbuste: [
@@ -2353,6 +2392,33 @@ const INTERVENTIONS = {
       c: "Dernière fenêtre avant la nidification : terminer impérativement le 15 mars." },
   ],
 };
+
+/* Interventions qui ne dépendent pas de la famille mais de l'âge du sujet
+   et de son état : plantation, reprise, protection. */
+const COMMUN = [
+  { id: 'plantation', t: 'Plantation', quand: 'prevu', du: [11, 15], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
+    c: "La fenêtre des racines nues : sol ressuyé, ni gelé ni détrempé. Planté avant les grands froids, l'arbre fait des racines tout l'hiver et démarre seul au printemps." },
+  { id: 'arrosage', t: 'Arrosage des jeunes plants', quand: 'jeune', siSec: true, du: [5, 15], au: [9, 15], saison: 'ete',
+    c: "Les deux premiers étés décident de la reprise. Un arrosage copieux et espacé fait plonger les racines ; un arrosage fréquent et léger les maintient en surface." },
+  { id: 'paillage-jeune', t: 'Paillage des jeunes plants', quand: 'jeune', du: [10, 15], au: [12, 31], saison: 'automne',
+    c: "Un paillage épais protège les racines jeunes, encore superficielles, du gel comme de la sécheresse." },
+  { id: 'protections', t: 'Vérifier protections et attaches', quand: 'jeune', du: [11, 1], au: [2, 28], saison: 'hiver',
+    c: "Avant l'hiver : tuteurs, liens qui étranglent, protections contre le gibier et les campagnols. C'est la cause de mortalité la plus bête." },
+];
+
+/* Âge du sujet, d'après la date de plantation ; à défaut, son état. */
+function ageAns(p) {
+  if (!p.date) return null;
+  const d = new Date(p.date);
+  if (isNaN(d.getTime())) return null;
+  return (Date.now() - d.getTime()) / (365.25 * 86400000);
+}
+function stade(p) {
+  if (p.etat === 'prevu') return 'prevu';
+  const a = ageAns(p);
+  if (a != null) return a < 4 ? 'jeune' : 'adulte';
+  return p.etat === 'jeune' ? 'jeune' : 'adulte';
+}
 
 /* ---- climat local : l'altitude décale le calendrier ----
    Le débourrement recule d'environ 2 à 3 jours par 100 m. On prend 2,5 j
@@ -2426,11 +2492,18 @@ const cleTache = (p, iv, saison) => `${p.id}|${iv.id}|${saison}`;
 
 function construireTaches(now, meteo, faites) {
   const out = [];
+  const pluie7 = meteo && meteo.daily && meteo.daily.precipitation_sum
+    ? meteo.daily.precipitation_sum.reduce((a, b) => a + (b || 0), 0) : null;
   plants.forEach(p => {
     if (p.etat === 'mort') return;
     const fam = familleDe(p);
-    if (!fam || !INTERVENTIONS[fam]) return;
-    INTERVENTIONS[fam].forEach(iv => {
+    const st = stade(p);
+    const propres = (fam && INTERVENTIONS[fam]) ? INTERVENTIONS[fam] : [];
+    const liste = (st === 'prevu' ? COMMUN.filter(i => i.quand === 'prevu')
+      : [...propres, ...COMMUN]).filter(iv => !iv.quand || iv.quand === st);
+    liste.forEach(iv => {
+      // l'arrosage n'a de sens que si la semaine s'annonce sèche
+      if (iv.siSec && pluie7 != null && pluie7 >= 8) return;
       const f = prochaineFenetre(iv, now);
       if (!f) return;
       if (f.du.getTime() - now.getTime() > 75 * JOUR) return;   // trop loin : on n'encombre pas
@@ -2438,11 +2511,12 @@ function construireTaches(now, meteo, faites) {
       const fait = faites.get(cle);
       const ouverte = now >= f.du && now <= f.au;
       out.push({
-        cle, plante: p, iv, fam, du: f.du, au: f.au, saison: f.saison,
+        cle, plante: p, iv, fam: fam || 'commun', du: f.du, au: f.au, saison: f.saison,
         ouverte, fait: fait || null,
         reste: Math.ceil((f.au - now) / JOUR),
         dans: Math.ceil((f.du - now) / JOUR),
         meteo: ouverte ? conseilMeteo(iv, f, meteo) : null,
+        stade: st,
       });
     });
   });
@@ -2886,6 +2960,216 @@ function fiche(t) {
   if (!base) return null;
   const sp = base.especes && base.especes[fruitDe(t.plante)];
   return { ...base, special: sp || null };
+}
+
+/* interventions liées à l'âge, communes à toutes les familles */
+Object.assign(TECHNIQUES, {
+  'commun/plantation': {
+    att: ["Sol ressuyé : ni gelé, ni collant. Un trou creusé dans la boue se referme en pot de fleurs.",
+          "Racines nues : praliner avant plantation, et ne jamais les laisser sécher à l'air.",
+          "Le point de greffe reste au-dessus du sol, un travers de main au minimum."],
+    gestes: ["Trou large, pas profond : deux fois la largeur des racines, décompacter le fond sans retourner les couches.",
+             "Habiller les racines abîmées, couper net.",
+             "Reboucher avec la terre du trou, plomber à l'eau, pas au pied.",
+             "Cuvette d'arrosage, paillage, tuteur planté avant l'arbre et lien souple en huit."],
+    eviter: ["Le compost pur ou le fumier frais dans le trou : les racines y tournent et brûlent.",
+             "Enterrer le point de greffe : l'arbre s'affranchit et perd l'effet du porte-greffe."],
+  },
+  'commun/arrosage': {
+    att: ["Les deux premiers étés décident de la reprise ; au-delà, un arbre bien installé se débrouille.",
+          "Vérifier à la main sous le paillage : la surface sèche ment."],
+    gestes: ["Arroser copieusement et espacé : 20 à 40 litres d'un coup, tous les huit à quinze jours.",
+             "Verser lentement dans la cuvette, le soir ou tôt le matin.",
+             "Remettre du paillage avant la chaleur plutôt qu'arroser plus souvent."],
+    eviter: ["Un peu d'eau tous les jours : les racines restent en surface et l'arbre devient dépendant.",
+             "Arroser le feuillage en plein soleil."],
+  },
+  'commun/paillage-jeune': {
+    att: ["Les racines d'un jeune plant sont superficielles : elles souffrent du gel comme du sec.",
+          "Un paillage posé contre le tronc attire les campagnols, qui annèlent l'écorce sous la neige."],
+    gestes: ["10 à 15 cm de broyat, de feuilles ou de paille, sur un cercle large comme le houppier.",
+             "Dégager le collet sur une largeur de main.",
+             "Compost mûr en surface avant le paillage, sans enfouir."],
+    eviter: ["Le broyat de noyer sur un jeune plant sensible : la juglone freine la croissance.",
+             "Une bâche plastique : le sol ne respire plus."],
+  },
+  'commun/protections': {
+    att: ["Un lien oublié étrangle le tronc en deux saisons : c'est la cause de mortalité la plus courante et la plus évitable.",
+          "Chevreuils en hiver, campagnols sous la neige, lièvres au printemps."],
+    gestes: ["Desserrer ou refaire les attaches, lien souple en huit, jamais serré sur l'écorce.",
+             "Vérifier que la protection ne frotte pas et qu'elle dépasse la hauteur de broutage.",
+             "Dégager l'herbe au pied : elle abrite les rongeurs.",
+             "Retirer le tuteur dès que l'arbre tient seul, en général la troisième année."],
+    eviter: ["Laisser une gaine serrée autour d'un tronc qui a grossi.",
+             "Garder un tuteur dix ans : l'arbre ne fabrique pas de bois de réaction et reste fragile."],
+  },
+  'pepins/taille-formation': {
+    att: ["Pendant trois à quatre ans, on construit la charpente, pas la récolte.",
+          "Repérer l'axe et choisir trois à cinq charpentières bien réparties, à angle ouvert.",
+          "Hors gel, par temps sec."],
+    gestes: ["Garder un axe dominant et supprimer ses concurrents.",
+             "Sélectionner les charpentières à angle large : un angle fermé casse sous la charge.",
+             "Arquer les branches trop verticales plutôt que les couper : l'arcure met à fruit.",
+             "Supprimer les rameaux à moins de 50 cm du sol."],
+    eviter: ["Laisser fructifier abondamment un arbre de trois ans : il s'épuise et se déforme.",
+             "Tailler court chaque année : on retarde la mise à fruit d'autant."],
+  },
+});
+
+
+/* ======================= Parcelles cadastrales =======================
+   On touche la carte, l'API Carto de l'IGN renvoie la parcelle qui
+   contient ce point, et on la garde. La géométrie est enregistrée dans
+   le téléphone : une fois sélectionnée, la parcelle s'affiche sans
+   réseau.                                                            */
+const APICARTO = 'https://apicarto.ign.fr/api/cadastre/parcelle';
+let parcelLayer = null, parcelMode = false;
+
+const parcelles = () => settings.parcelles || [];
+
+async function chercherParcelle(latlng) {
+  const geom = JSON.stringify({ type: 'Point', coordinates: [+latlng.lng.toFixed(6), +latlng.lat.toFixed(6)] });
+  const u = `${APICARTO}?geom=${encodeURIComponent(geom)}`;
+  const r = await fetch(u, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  const f = d && d.features && d.features[0];
+  if (!f) return null;
+  const p = f.properties || {};
+  return {
+    idu: p.idu || `${p.code_insee || ''}${p.section || ''}${p.numero || ''}`,
+    section: p.section || '', numero: p.numero || '',
+    commune: p.nom_com || '', insee: p.code_insee || '',
+    contenance: p.contenance || null,   // en m², d'après le cadastre
+    geom: f.geometry,
+  };
+}
+
+/* Rayon horizontal : marche pour un Polygon comme pour un MultiPolygon. */
+function dansPolygone(lat, lng, geom) {
+  if (!geom) return false;
+  const anneaux = geom.type === 'Polygon' ? [geom.coordinates]
+    : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+  let dedans = false;
+  for (const poly of anneaux) {
+    for (let k = 0; k < poly.length; k++) {
+      const ring = poly[k];
+      let croise = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) croise = !croise;
+      }
+      if (k === 0) { if (croise) dedans = true; }
+      else if (croise) dedans = false;   // un trou annule
+    }
+  }
+  return dedans;
+}
+
+const plantesDans = par => plants.filter(p =>
+  typeof p.lat === 'number' && dansPolygone(p.lat, p.lng, par.geom)).length;
+
+function dessinerParcelles() {
+  if (parcelLayer) { map.removeLayer(parcelLayer); parcelLayer = null; }
+  const list = parcelles();
+  if (!list.length) return;
+  parcelLayer = L.layerGroup().addTo(map);
+  list.forEach(par => {
+    const g = L.geoJSON(par.geom, { style: {
+      color: '#2f7d3a', weight: 2.5, opacity: .95, fillColor: '#2f7d3a', fillOpacity: .07,
+    } }).addTo(parcelLayer);
+    const c = g.getBounds().getCenter();
+    L.marker(c, { interactive: false, icon: L.divIcon({ className: '', iconSize: [120, 20],
+      iconAnchor: [60, 10],
+      html: `<div class="parcelbadge">${esc(par.section)} ${esc(par.numero)}</div>` }) }).addTo(parcelLayer);
+  });
+  // les tracés vivent dans overlayPane, sous les marqueurs : rien à réordonner
+}
+
+function parcelleAu(latlng) {
+  return parcelles().find(par => dansPolygone(latlng.lat, latlng.lng, par.geom));
+}
+
+async function toucheParcelle(latlng) {
+  const deja = parcelleAu(latlng);
+  if (deja) {
+    settings.parcelles = parcelles().filter(p => p.idu !== deja.idu);
+    saveSettings(); dessinerParcelles(); renderParcelles();
+    toast(`Parcelle ${deja.section} ${deja.numero} retirée`);
+    return;
+  }
+  toast('Interrogation du cadastre…', 6000);
+  // seul l'appel réseau peut échouer faute de connexion : lui seul est protégé ici,
+  // pour ne pas transformer une erreur de code en « cadastre injoignable »
+  let par;
+  try { par = await chercherParcelle(latlng); }
+  catch (e) {
+    toast("Cadastre injoignable : la sélection d'une parcelle demande une connexion", 5500);
+    return;
+  }
+  if (!par) { toast('Aucune parcelle cadastrée à cet endroit', 4000); return; }
+  if (parcelles().some(p => p.idu === par.idu)) { toast('Parcelle déjà sélectionnée'); return; }
+  settings.parcelles = [...parcelles(), par];
+  saveSettings(); dessinerParcelles(); renderParcelles();
+  const n = plantesDans(par);
+  toast(`Parcelle ${par.section} ${par.numero} ajoutée · ${par.contenance ? par.contenance + ' m²' : 'surface inconnue'}`
+    + (n ? ` · ${n} végétaux` : ''), 5000);
+}
+
+function modeParcelle(on) {
+  parcelMode = on == null ? !parcelMode : on;
+  $('#parcelbar').classList.toggle('on', parcelMode);
+  $('#btnParcelles').classList.toggle('primary', parcelMode);
+  if (parcelMode) {
+    if (!cadastreLayer) toggleCadastre(true);
+    closeSheet('sheetLayers');
+    toast('Touchez une parcelle pour la sélectionner ou la retirer', 5000);
+  }
+}
+
+function renderParcelles() {
+  const box = $('#parcelList');
+  if (!box) return;
+  const list = parcelles();
+  if (!list.length) {
+    box.innerHTML = `<div class="hint">Aucune parcelle sélectionnée. Elles servent de limite de propriété
+      sur la carte et comptent les végétaux qu'elles contiennent.</div>`;
+    $('#parcelTotal').textContent = '';
+    return;
+  }
+  const total = list.reduce((a, p) => a + (p.contenance || 0), 0);
+  $('#parcelTotal').textContent = total
+    ? `${list.length} parcelle(s) · ${total.toLocaleString('fr-FR')} m² au cadastre`
+    : `${list.length} parcelle(s)`;
+  box.innerHTML = list.map(par => `<div class="parcelrow">
+      <span class="pr-id">${esc(par.section)} ${esc(par.numero)}</span>
+      <span class="pr-t"><b>${par.contenance ? par.contenance.toLocaleString('fr-FR') + ' m²' : 'surface inconnue'}</b>
+        <small>${esc(par.commune)} · ${plantesDans(par)} végétaux</small></span>
+      <button class="pr-x" data-rm-parcel="${esc(par.idu)}" aria-label="Retirer">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"
+          stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>`).join('');
+  box.querySelectorAll('[data-rm-parcel]').forEach(b => {
+    b.onclick = () => {
+      const par = parcelles().find(p => p.idu === b.dataset.rmParcel);
+      settings.parcelles = parcelles().filter(p => p.idu !== b.dataset.rmParcel);
+      saveSettings(); dessinerParcelles(); renderParcelles();
+      if (par) toast(`Parcelle ${par.section} ${par.numero} retirée`);
+    };
+  });
+}
+
+function zoomParcelles() {
+  const list = parcelles();
+  if (!list.length) { toast('Aucune parcelle sélectionnée'); return; }
+  let b = null;
+  list.forEach(par => {
+    const g = L.geoJSON(par.geom);
+    b = b ? b.extend(g.getBounds()) : g.getBounds();
+  });
+  map.fitBounds(b.pad(0.1), { maxZoom: 20 });
+  closeSheet('sheetLayers');
 }
 
 </script>
