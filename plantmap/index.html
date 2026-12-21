@@ -981,6 +981,7 @@ h4.fh.esp{color:var(--fruit)}
 #plantEspece{margin:4px 0 14px}
 #plantEspece h4.fh.esp{margin-top:6px}
 .hint.alerte{color:#9c1f42;font-weight:600}
+.pin b.masquee{display:none !important}
 
 </style>
 </head>
@@ -1171,6 +1172,11 @@ h4.fh.esp{color:var(--fruit)}
 
     <label class="f" style="margin-top:18px"><span>DONNÉES</span></label>
     <div id="saveState" class="hint"></div>
+    <button class="btn" id="btnDossier">Choisir un dossier de sauvegarde…</button>
+    <div class="hint" id="dossierAide">Désignez une fois un dossier synchronisé avec votre ordinateur
+      (Drive, OneDrive, Syncthing, Nextcloud) : l'application y réécrit le fichier à chaque
+      modification, plus une copie datée par jour.</div>
+    <button class="btn" id="btnOublier" style="display:none">Désactiver la sauvegarde automatique</button>
     <button class="btn" id="btnExport">Exporter une sauvegarde</button>
     <button class="btn" id="btnImport">Importer une sauvegarde ou un export Verger</button>
     <input type="file" id="jsonInput" accept="application/json,.json" hidden>
@@ -1419,13 +1425,14 @@ function initMap() {
     settings.lat = map.getCenter().lat; settings.lon = map.getCenter().lng;
     settings.zoom = map.getZoom(); saveSettings(true);
   });
+  map.on('layeradd', () => clearTimeout(window.__dec) || (window.__dec = setTimeout(desencombrer, 60)));
   map.on('click', e => {
     if (placeMode) { commitPlacement(e.latlng); return; }
     if (parcelMode) toucheParcelle(e.latlng);
   });
   // les étiquettes ne s'affichent qu'une fois assez zoomé, sinon elles se chevauchent
-  const syncLabels = () => document.body.classList.toggle('zoomed', map.getZoom() >= 19);
-  map.on('zoomend', syncLabels); syncLabels();
+  const syncLabels = () => { document.body.classList.toggle('zoomed', map.getZoom() >= 19); desencombrer(); };
+  map.on('zoomend', syncLabels); map.on('moveend', desencombrer); syncLabels();
 }
 
 /* ---------------------------- symboles ----------------------------
@@ -1495,6 +1502,24 @@ function drawMarkers() {
     markers.set(p.id, m);
   });
   $('#count').textContent = plants.length;
+}
+
+/* Masque les étiquettes qui se chevauchent : à trois arbres proches, trois
+   cartouches empilés valent moins qu'une seule étiquette lisible. */
+function desencombrer() {
+  if (!map) return;
+  const pris = [];
+  const items = [...markers.entries()].map(([id, m]) => ({ id, m, pt: map.latLngToContainerPoint(m.getLatLng()) }))
+    .sort((a, b) => a.pt.y - b.pt.y);
+  items.forEach(({ m, pt }) => {
+    const n = m.getElement && m.getElement();
+    const lab = n && n.querySelector('b');
+    if (!lab) return;
+    const box = { x1: pt.x - 60, x2: pt.x + 60, y1: pt.y + 14, y2: pt.y + 32 };
+    const choc = pris.some(p => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2));
+    lab.classList.toggle('masquee', choc);
+    if (!choc) pris.push(box);
+  });
 }
 
 function visiblePlants() {
@@ -2232,6 +2257,13 @@ function wire() {
     saveSettings(); closeSheet('sheetMenu'); toast('Réglages enregistrés');
   };
   $('#btnExport').onclick = exportData;
+  $('#btnDossier').onclick = () => choisirDossier();
+  $('#btnOublier').onclick = () => oublierDossier();
+  if (!supporteDossier()) {
+    $('#btnDossier').style.display = 'none';
+    $('#dossierAide').textContent = "Ce navigateur ne sait pas écrire dans un dossier : "
+      + "sur Android il faut Chrome 132 ou plus récent. Utilisez l'export manuel en attendant.";
+  }
   $('#btnImport').onclick = () => $('#jsonInput').click();
   $('#jsonInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importData(f); };
   if (SEED.length) $('#btnSeed').onclick = seedInventory;
@@ -2265,6 +2297,7 @@ function noterSauvegarde() {
 function compterChangement() {
   settings.changesSinceExport = (settings.changesSinceExport || 0) + 1;
   saveSettings(true);
+  if (typeof planifierSauvegarde === 'function') planifierSauvegarde();
   if (settings.changesSinceExport >= 5) bandeauSauvegarde();
 }
 
@@ -2274,7 +2307,7 @@ function joursDepuisExport() {
 }
 
 function bandeauSauvegarde() {
-  if ($('#savebanner') || !plants.length) return;
+  if ($('#savebanner') || !plants.length || settings.backupNom) return;
   const j = joursDepuisExport();
   const b = el('div', 'alert');
   b.id = 'savebanner';
@@ -2288,14 +2321,32 @@ function bandeauSauvegarde() {
   $('#sbNo').onclick = e => { e.preventDefault(); b.remove(); settings.changesSinceExport = 0; saveSettings(true); };
 }
 
-function majEtatSauvegarde() {
+function majEtatSauvegarde(souci) {
   const el2 = $('#saveState');
+  const btn = $('#btnOublier');
+  if (btn) btn.style.display = settings.backupNom ? 'block' : 'none';
+  const choisir = $('#btnDossier');
+  if (choisir) choisir.textContent = settings.backupNom
+    ? `Dossier : ${settings.backupNom} · en changer…` : 'Choisir un dossier de sauvegarde…';
   if (!el2) return;
   const j = joursDepuisExport();
+  const quand = j == null ? 'jamais' : j === 0 ? "aujourd'hui" : `il y a ${j} jour(s)`;
+  if (souci === 'permission') {
+    el2.textContent = "Sauvegarde en pause : le navigateur attend une confirmation d'accès au dossier.";
+    el2.className = 'hint alerte'; return;
+  }
+  if (souci === 'erreur') {
+    el2.textContent = "Dernière écriture en échec : le dossier a peut-être été déplacé ou supprimé.";
+    el2.className = 'hint alerte'; return;
+  }
+  if (settings.backupNom) {
+    el2.textContent = `Sauvegarde automatique vers « ${settings.backupNom} » · écrite ${quand}.`
+      + (settings.backupVolatile ? ' Le dossier sera à redésigner au prochain lancement.' : '');
+    el2.className = 'hint' + (settings.backupVolatile ? ' alerte' : ''); return;
+  }
   el2.textContent = !plants.length ? ''
     : j == null ? 'Jamais sauvegardé. Effacer les données de site supprimerait tout.'
-    : j === 0 ? "Sauvegardé aujourd'hui."
-    : `Dernière sauvegarde il y a ${j} jour(s).`;
+    : `Dernière sauvegarde ${quand}. Les données ne vivent que dans ce navigateur.`;
   el2.className = 'hint' + (j == null || j > 30 ? ' alerte' : '');
 }
 
@@ -2354,6 +2405,7 @@ async function boot() {
     setTimeout(() => toast(msg, 6000), 1200);
   }
   majBadge();
+  if (typeof initSauvegarde === 'function') initSauvegarde();
   const jx = joursDepuisExport();
   if (plants.length >= 3 && (jx == null || jx > 30)) setTimeout(bandeauSauvegarde, 2500);
   if ('serviceWorker' in navigator) {
@@ -3297,6 +3349,91 @@ Object.assign(TECHNIQUES, {
   },
 });
 
+/* interventions propres aux familles ajoutées */
+Object.assign(TECHNIQUES, {
+  'asiminier/taille-minimale': {
+    att: ["L'asiminier a un port naturellement équilibré : la taille lui apporte peu et le déséquilibre facilement.",
+          "Il fructifie sur le bois de l'année précédente : raccourcir les rameaux supprime la récolte.",
+          "Le vrai levier de production n'est pas le sécateur mais la pollinisation."],
+    gestes: ["Supprimer le bois mort et les branches qui se croisent, rien de plus.",
+             "Vérifier qu'un second asiminier d'une autre variété est bien à moins de cinq mètres.",
+             "Dégager les drageons si l'on ne veut pas de cépée."],
+    eviter: ["Rabattre pour « équilibrer » : il n'en a pas besoin.",
+             "Compter sur les abeilles : ses fleurs attirent mouches et coléoptères, pas les butineuses."],
+  },
+  'asiminier/recolte': {
+    att: ["Le fruit ne se garde que quelques jours et s'écrase au moindre choc.",
+          "Il tombe à maturité : passer tous les jours en septembre."],
+    gestes: ["Cueillir à la main, le fruit cède sous une pression légère.",
+             "Transformer vite : purée, glace, ou congélation de la pulpe.",
+             "Récupérer les graines et les semer aussitôt, elles ne supportent pas le séchage."],
+    eviter: ["Empiler les fruits : deux couches au maximum, dans une cagette garnie."],
+  },
+  'asiminier/paillage': {
+    att: ["Racines fragiles et superficielles, qui souffrent du sec avant tout.",
+          "Sol frais et profond : le paillage compte plus que l'arrosage sur cette espèce."],
+    gestes: ["Paillage épais de broyat ou de feuilles sur toute la projection du houppier.",
+             "Dégager le collet sur une largeur de main.",
+             "Compost mûr en surface avant le paillage."],
+    eviter: ["Travailler le sol au pied : les racines superficielles n'aiment pas être coupées."],
+  },
+  'murier/taille-repos': {
+    att: ["Taillé en sève, le mûrier saigne abondamment : attendre le plein repos.",
+          "Il fructifie sur les pousses de l'année : on peut rabattre franchement sans perdre la récolte.",
+          "Hors gel, par temps sec."],
+    gestes: ["Rabattre les branches trop longues sur une ramification bien orientée.",
+             "Supprimer le bois mort et dégager le centre.",
+             "Sur un sujet conduit en tête de saule, rabattre tous les rameaux sur la tête."],
+    eviter: ["Tailler en mars ou avril : la sève coule pendant des semaines.",
+             "Le planter au-dessus d'une terrasse ou d'un passage : les fruits tachent durablement."],
+  },
+  'murier/recolte': {
+    att: ["Le fruit se détache au moindre contact : impossible de cueillir proprement un mûrier chargé.",
+          "La récolte s'étale sur plusieurs semaines, tout ne mûrit pas ensemble."],
+    gestes: ["Étendre un drap ou une bâche sous l'arbre et secouer les branches.",
+             "Trier dans la foulée, les fruits abîmés fermentent vite.",
+             "Congeler à plat sur un plateau avant de mettre en sac."],
+    eviter: ["Laver longuement : le fruit se délite et perd son jus."],
+  },
+  'fraisier/nettoyage': {
+    att: ["Les feuilles de l'hiver portent l'inoculum de la pourriture grise.",
+          "Un fruit qui touchera la terre nue pourrira avant de mûrir : le paillage se pose maintenant, pas en juin."],
+    gestes: ["Couper les vieilles feuilles au ras, garder le cœur intact.",
+             "Retirer les stolons de l'automne qui n'ont pas été replantés.",
+             "Paille, broyat fin ou toile tissée sous les touffes.",
+             "Compost mûr entre les rangs, sans enterrer le collet."],
+    eviter: ["Enterrer le cœur de la touffe en paillant : il pourrit.",
+             "Laisser les feuilles mortes en place pour « protéger » : elles entretiennent la maladie."],
+  },
+  'fraisier/recolte': {
+    att: ["Une fraise ne mûrit plus après cueillette.",
+          "Rouge jusqu'au collet, sous la collerette : c'est là qu'on vérifie."],
+    gestes: ["Cueillir avec la collerette, en pinçant la tige à l'ongle.",
+             "Passer tous les deux jours, de préférence le matin.",
+             "Retirer les fruits gâtés à chaque passage, ils contaminent les voisins."],
+    eviter: ["Tirer sur le fruit : on arrache la touffe ou on écrase la fraise."],
+  },
+  'fraisier/stolons': {
+    att: ["Chaque stolon laissé en place puise dans la touffe mère et réduit le calibre des fruits.",
+          "C'est aussi la façon la plus simple de renouveler la planche gratuitement."],
+    gestes: ["Couper les stolons au ras sur les touffes en production.",
+             "En garder quelques-uns des pieds les plus sains : poser le premier plantule dans un godet enterré, sans couper le lien.",
+             "Sevrer le godet trois semaines plus tard, quand il est raciné."],
+    eviter: ["Garder les plantules de deuxième et troisième rang : elles sont faibles.",
+             "Prélever sur une touffe malade : on reproduit le problème."],
+  },
+  'fraisier/renouvellement': {
+    att: ["Le rendement s'effondre dès la troisième année et les maladies s'accumulent dans le sol.",
+          "Changer de place : ne pas replanter des fraisiers où il y en avait."],
+    gestes: ["Planter les jeunes godets sur une planche neuve, collet au ras du sol.",
+             "Arracher les touffes de trois ans et les composter.",
+             "Tenir un tiers de la planche en renouvellement chaque année, pour ne jamais tout perdre d'un coup.",
+             "Arroser à la plantation, puis pailler."],
+    eviter: ["Enterrer le collet : la touffe pourrit. Le laisser trop haut : elle sèche.",
+             "Replanter au même endroit : la fatigue du sol fait le reste."],
+  },
+});
+
 
 /* ======================= Parcelles cadastrales =======================
    On touche la carte, l'API Carto de l'IGN renvoie la parcelle qui
@@ -3837,6 +3974,146 @@ function tachesArrosage(now, meteo, faites) {
         creneaux: null, aucunCreneau: false },
     };
   });
+}
+
+
+/* ======================= Sauvegarde automatique =======================
+   On demande une fois un dossier au téléphone, on garde la poignée dans
+   IndexedDB, et on y réécrit le fichier à chaque changement. Si ce dossier
+   est synchronisé (Drive, OneDrive, Syncthing, Nextcloud), la sauvegarde
+   arrive sur l'ordinateur sans rien faire de plus.                      */
+const FICHIER_AUTO = 'plantmap-sauvegarde.json';
+let dossierSauvegarde = null, ecritureEnCours = null, minuterieSauvegarde = null;
+
+const supporteDossier = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window;
+
+async function chargerDossier() {
+  if (!supporteDossier()) return null;
+  const rec = await DB.get('kv', 'backupDir').catch(() => null);
+  // une poignée amputée de ses méthodes ne sert à rien : on redemande le dossier
+  if (!rec || !rec.handle || typeof rec.handle.getFileHandle !== 'function') return null;
+  dossierSauvegarde = rec.handle;
+  return dossierSauvegarde;
+}
+
+async function etatPermission(h) {
+  if (!h || !h.queryPermission) return 'granted';
+  try { return await h.queryPermission({ mode: 'readwrite' }); }
+  catch (e) { return 'prompt'; }
+}
+
+/* Doit être appelé depuis un geste de l'utilisateur. */
+async function choisirDossier() {
+  if (!supporteDossier()) {
+    toast("Ce navigateur ne sait pas écrire dans un dossier : utilisez l'export manuel", 6000);
+    return false;
+  }
+  let h;
+  try { h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'plantmap', startIn: 'documents' }); }
+  catch (e) { return false; }                       // annulé : rien à dire
+  if (h.requestPermission) {
+    const p = await h.requestPermission({ mode: 'readwrite' });
+    if (p !== 'granted') { toast('Accès au dossier refusé', 4000); return false; }
+  }
+  dossierSauvegarde = h;
+  settings.backupNom = h.name;
+  // certains navigateurs ne savent pas ranger la poignée : la sauvegarde
+  // marche alors pour la session, et le dossier sera à redésigner ensuite
+  settings.backupVolatile = false;
+  try { await DB.put('kv', { k: 'backupDir', handle: h, nom: h.name, at: Date.now() }); }
+  catch (e) { settings.backupVolatile = true; }
+  saveSettings();
+  const ok = await ecrireSauvegarde(true);
+  if (ok) toast(`Sauvegarde automatique dans « ${h.name} »`, 5000);
+  majEtatSauvegarde();
+  return ok;
+}
+
+async function oublierDossier() {
+  dossierSauvegarde = null;
+  settings.backupNom = null;
+  saveSettings();
+  await DB.del('kv', 'backupDir').catch(() => {});
+  majEtatSauvegarde();
+  toast('Sauvegarde automatique désactivée');
+}
+
+/* Construit le même contenu que l'export manuel. */
+async function contenuSauvegarde() {
+  const photos = await DB.all('photos');
+  const toB64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  const ph = [];
+  for (const p of photos) ph.push({ id: p.id, data: await toB64(p.blob) });
+  const taches = await DB.all('tasks').catch(() => []);
+  return JSON.stringify({ app: 'plantmap', version: 1, exportedAt: new Date().toISOString(),
+    settings, plants, photos: ph, tasks: taches || [] });
+}
+
+async function ecrireSauvegarde(silencieux) {
+  if (!dossierSauvegarde) return false;
+  if (ecritureEnCours) return ecritureEnCours;
+  ecritureEnCours = (async () => {
+    try {
+      if (await etatPermission(dossierSauvegarde) !== 'granted') {
+        majEtatSauvegarde('permission');
+        return false;
+      }
+      const json = await contenuSauvegarde();
+      const fh = await dossierSauvegarde.getFileHandle(FICHIER_AUTO, { create: true });
+      const w = await fh.createWritable();
+      await w.write(json); await w.close();
+      // une copie datée par jour, pour pouvoir revenir en arrière
+      const jour = new Date().toISOString().slice(0, 10);
+      if (settings.backupJour !== jour) {
+        const fh2 = await dossierSauvegarde.getFileHandle(`plantmap-${jour}.json`, { create: true });
+        const w2 = await fh2.createWritable();
+        await w2.write(json); await w2.close();
+        settings.backupJour = jour;
+      }
+      settings.lastExport = Date.now();
+      settings.changesSinceExport = 0;
+      saveSettings();
+      majEtatSauvegarde();
+      if (!silencieux) toast('Sauvegarde écrite');
+      return true;
+    } catch (e) {
+      majEtatSauvegarde('erreur');
+      if (!silencieux) toast("Écriture impossible : le dossier a-t-il été déplacé ?", 5000);
+      return false;
+    } finally { ecritureEnCours = null; }
+  })();
+  return ecritureEnCours;
+}
+
+/* Appelé après chaque modification : on laisse retomber la rafale. */
+function planifierSauvegarde() {
+  if (!dossierSauvegarde) return;
+  clearTimeout(minuterieSauvegarde);
+  minuterieSauvegarde = setTimeout(() => ecrireSauvegarde(true), 2500);
+}
+
+/* Au démarrage : si la permission est retombée, un geste est nécessaire. */
+async function initSauvegarde() {
+  const h = await chargerDossier();
+  majEtatSauvegarde();
+  if (!h) return;
+  if (await etatPermission(h) !== 'granted') {
+    const b = el('div', 'alert');
+    b.id = 'permbanner';
+    b.style.cssText = 'position:absolute;left:10px;right:10px;top:calc(var(--safe-t) + 64px);z-index:646;margin:0';
+    b.innerHTML = `<b>Sauvegarde automatique en pause</b><br>
+      Le navigateur demande de confirmer l'accès au dossier « ${esc(settings.backupNom || '')} ».
+      <a href="#" id="pbGo">Réactiver</a>`;
+    document.body.appendChild(b);
+    $('#pbGo').onclick = async e => {
+      e.preventDefault();
+      const p = await h.requestPermission({ mode: 'readwrite' });
+      if (p === 'granted') { b.remove(); ecrireSauvegarde(); }
+      else toast('Accès refusé', 3500);
+    };
+  } else {
+    ecrireSauvegarde(true);
+  }
 }
 
 </script>
