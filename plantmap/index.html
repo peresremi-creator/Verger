@@ -812,18 +812,16 @@ textarea.in{min-height:78px;resize:vertical}
 .alert.frost{background:var(--info-bg);color:var(--info)}
 .alert a{font-weight:650}
 
-/* ---------- marqueurs ---------- */
-.pin{position:relative;display:grid;place-items:center}
-.pin .sym{display:block;filter:drop-shadow(0 1px 3px rgba(28,33,25,.55))}
+/* ---------- marqueurs : épingles ---------- */
+.pin{position:relative;display:block}
+.pin svg{display:block;filter:drop-shadow(0 2px 4px rgba(28,33,25,.5))}
 .pin.dead{opacity:.45}
-/* Étiquette à la façon des cartes : texte blanc cerné d'ombre, posé sur la
-   photo sans cartouche, pour ne pas masquer le sol. */
-.pin b{position:absolute;top:19px;left:50%;transform:translateX(-50%);display:none;
-  font-size:11.5px;font-weight:600;letter-spacing:.1px;white-space:nowrap;color:#fff;
-  text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8),0 0 9px rgba(0,0,0,.55);
-  pointer-events:none}
-body.zoomed .pin b,.pin.sel b{display:block}
-.pin.sel .sym{transform:scale(1.3)}
+/* le nom n'apparaît que pour l'épingle sélectionnée, en bulle au-dessus */
+.pin b{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);display:none;
+  font-size:12px;font-weight:650;white-space:nowrap;color:#fff;background:#1c2119;
+  padding:5px 11px;border-radius:14px;box-shadow:0 2px 8px rgba(28,33,25,.45);pointer-events:none}
+.pin.sel b{display:block}
+.pin.sel svg{filter:drop-shadow(0 3px 7px rgba(28,33,25,.6))}
 
 /* ---------- relevé GPS ---------- */
 #gpsbar{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700;
@@ -983,6 +981,40 @@ h4.fh.esp{color:var(--fruit)}
 .hint.alerte{color:#9c1f42;font-weight:600}
 .pin b.masquee{display:none !important}
 
+/* ---------- fiche synthétique ---------- */
+#quick{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700}
+#quick:empty{display:none}
+.qcard{background:#fff;border-radius:20px;padding:14px 15px 13px;box-shadow:var(--sh2);
+  animation:qmonte .22s cubic-bezier(.22,.9,.3,1)}
+@keyframes qmonte{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.qcard{animation:none}}
+.q-top{display:flex;align-items:center;gap:11px}
+.q-sym{flex:0 0 30px;display:block}
+.q-id{flex:1;min-width:0}
+.q-id b{display:block;font-size:17px;font-weight:750;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-id small{display:block;font-size:12.5px;color:var(--ink2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-age{margin-top:7px;font-size:12.5px;color:var(--ink3);font-weight:600}
+.q-tache{display:block;width:100%;text-align:left;margin-top:11px;padding:11px 12px;
+  border:none;border-radius:14px;background:var(--panel2)}
+.q-tache .q-prio{display:inline-block;font-size:10px;font-weight:750;letter-spacing:.4px;
+  padding:3px 8px;border-radius:8px;margin-bottom:5px}
+.q-tache.haute .q-prio{background:#fae4e9;color:#9c1f42}
+.q-tache.moyenne .q-prio{background:#fbf0e6;color:#8a5a10}
+.q-tache.basse .q-prio,.q-tache.attente .q-prio{background:#e9f2e6;color:#2a6330}
+.q-tache b{display:block;font-size:14.5px;font-weight:700;line-height:1.3}
+.q-tache small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.q-rien{margin-top:11px;padding:11px 12px;border-radius:14px;background:var(--panel2);
+  font-size:13px;color:var(--ink2)}
+.q-pollen{margin-top:10px;padding-left:11px;border-left:3px solid var(--line)}
+.q-pollen span{display:block;font-size:9.5px;letter-spacing:.6px;font-weight:750;color:var(--ink3)}
+.q-pollen p{margin:2px 0 0;font-size:12.5px;line-height:1.45}
+.q-actions{display:flex;gap:9px;margin-top:13px}
+.q-actions .btn{margin:0;padding:12px}
+body.fiche #toast{bottom:calc(var(--safe-b) + 340px)}
+body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--safe-b) + 340px)}
+
 </style>
 </head>
 <body>
@@ -1025,6 +1057,8 @@ h4.fh.esp{color:var(--fruit)}
   <span class="grow" id="parceltxt">Touchez une parcelle pour la <b>sélectionner</b> ou la retirer</span>
   <button class="btn-sm" id="parcelDone">Terminé</button>
 </div>
+
+<div id="quick" aria-live="polite"></div>
 
 <div id="toast"></div>
 
@@ -1292,6 +1326,7 @@ let placeMode = null;         // 'new' | 'move'
 let lastFix = null;           // qualité du dernier relevé GPS
 let map, baseLayer, cadastreLayer, imgOverlay, meLayer;
 let filterStrate = 'all', query = '';
+let derniereMeteo = null;   // sert aux fiches rapides
 const objectUrls = [];
 
 const $ = s => document.querySelector(s);
@@ -1425,14 +1460,13 @@ function initMap() {
     settings.lat = map.getCenter().lat; settings.lon = map.getCenter().lng;
     settings.zoom = map.getZoom(); saveSettings(true);
   });
-  map.on('layeradd', () => clearTimeout(window.__dec) || (window.__dec = setTimeout(desencombrer, 60)));
   map.on('click', e => {
     if (placeMode) { commitPlacement(e.latlng); return; }
-    if (parcelMode) toucheParcelle(e.latlng);
+    if (parcelMode) { toucheParcelle(e.latlng); return; }
+    fermerFiche();
   });
   // les étiquettes ne s'affichent qu'une fois assez zoomé, sinon elles se chevauchent
-  const syncLabels = () => { document.body.classList.toggle('zoomed', map.getZoom() >= 19); desencombrer(); };
-  map.on('zoomend', syncLabels); map.on('moveend', desencombrer); syncLabels();
+
 }
 
 /* ---------------------------- symboles ----------------------------
@@ -1484,11 +1518,35 @@ function symbole(p, px) {
       stroke="${prevu ? c : '#fff'}" stroke-width="${prevu ? 3 : 2.5}"/></svg>`;
 }
 
+/* Épingle : la goutte porte la couleur du fruit, le pictogramme est en
+   réserve blanche, et la pointe désigne le pied de l'arbre, pas son centre.
+   Le nom n'apparaît que pour l'épingle sélectionnée : à soixante végétaux,
+   des étiquettes permanentes encombrent la carte quoi qu'on fasse. */
+function epingleSvg(p, selected) {
+  const f = fruitDe(p);
+  const c = f ? FRUITS[f].c : strateColor(p.strate);
+  const prevu = p.etat === 'prevu';
+  const w = selected ? 32 : 28, h = selected ? 40 : 35;
+  const corps = prevu
+    ? `fill="#fff" stroke="${c}" stroke-width="2.6" stroke-dasharray="3.4 2.6"`
+    : `fill="${c}" stroke="#fff" stroke-width="${selected ? 2.6 : 2}"`;
+  const dedans = f
+    ? `<g transform="translate(5.6,4.9) scale(0.7)" fill="${c}" stroke="${c}"
+         stroke-width="1.5" stroke-linejoin="round">${FRUITS[f].d}</g>`
+    : `<circle cx="14" cy="13.3" r="3.6" fill="${c}"/>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 28 35" aria-hidden="true">
+      <path d="M14 34.5C14 34.5 26.5 20.8 26.5 13.5A12.5 12.5 0 0 0 1.5 13.5C1.5 20.8 14 34.5 14 34.5Z" ${corps}/>
+      <circle cx="14" cy="13.3" r="7.6" fill="rgba(255,255,255,.94)"/>
+      ${dedans}
+    </svg>`;
+}
+
 function pinIcon(p, selected) {
+  const w = selected ? 32 : 28, h = selected ? 40 : 35;
   return L.divIcon({
-    className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+    className: '', iconSize: [w, h], iconAnchor: [w / 2, h],
     html: `<div class="pin${p.etat === 'mort' ? ' dead' : ''}${selected ? ' sel' : ''}">
-             ${symbole(p, 22)}<b>${esc(p.nom || '')}</b></div>`,
+             ${epingleSvg(p, selected)}<b>${esc(p.nom || '')}</b></div>`,
   });
 }
 
@@ -1498,28 +1556,10 @@ function drawMarkers() {
   vis.forEach(p => {
     if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
     const m = L.marker([p.lat, p.lng], { icon: pinIcon(p), riseOnHover: true })
-      .addTo(map).on('click', ev => { L.DomEvent.stop(ev); openPlant(p.id); });
+      .addTo(map).on('click', ev => { L.DomEvent.stop(ev); ficheRapide(p.id); });
     markers.set(p.id, m);
   });
   $('#count').textContent = plants.length;
-}
-
-/* Masque les étiquettes qui se chevauchent : à trois arbres proches, trois
-   cartouches empilés valent moins qu'une seule étiquette lisible. */
-function desencombrer() {
-  if (!map) return;
-  const pris = [];
-  const items = [...markers.entries()].map(([id, m]) => ({ id, m, pt: map.latLngToContainerPoint(m.getLatLng()) }))
-    .sort((a, b) => a.pt.y - b.pt.y);
-  items.forEach(({ m, pt }) => {
-    const n = m.getElement && m.getElement();
-    const lab = n && n.querySelector('b');
-    if (!lab) return;
-    const box = { x1: pt.x - 60, x2: pt.x + 60, y1: pt.y + 14, y2: pt.y + 32 };
-    const choc = pris.some(p => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2));
-    lab.classList.toggle('masquee', choc);
-    if (!choc) pris.push(box);
-  });
 }
 
 function visiblePlants() {
@@ -1734,7 +1774,7 @@ function renderList() {
     const meta = [p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · ');
     item.innerHTML = `<span class="sym${p.etat === 'mort' ? ' dead' : ''}" style="${p.etat === 'mort' ? 'opacity:.45' : ''}">${symbole(p, 26)}</span>
       <span class="t"><b>${esc(p.nom)}</b><small>${esc(meta)}${etat}</small></span><span class="go">›</span>`;
-    item.onclick = () => { closeSheet('sheetList'); openPlant(p.id); };
+    item.onclick = () => { closeSheet('sheetList'); ficheRapide(p.id); };
     box.appendChild(item);
   });
 }
@@ -1867,6 +1907,7 @@ async function loadWeather() {
     if (isFinite(d.elevation) && d.elevation !== settings.altitude) {
       settings.altitude = d.elevation; saveSettings();
     }
+    derniereMeteo = d;
     await DB.put('kv', { k: 'weather', v: d, at: Date.now() });
     renderWeather(d, null);
     majBadge();
@@ -2350,6 +2391,85 @@ function majEtatSauvegarde(souci) {
   el2.className = 'hint' + (j == null || j > 30 ? ' alerte' : '');
 }
 
+/* ---------------------------- fiche synthétique ----------------------------
+   Au doigt, sur le terrain : le nom, l'âge, la prochaine intervention et le
+   point qui décide de la récolte. Le formulaire complet reste à un geste. */
+function fermerFiche() {
+  const q = $('#quick');
+  if (q) q.innerHTML = '';
+  document.body.classList.remove('fiche');
+  highlight(null);
+}
+
+function ageTexte(p) {
+  if (p.etat === 'prevu') return 'À planter';
+  const a = typeof ageAns === 'function' ? ageAns(p) : null;
+  if (a == null) return p.etat === 'jeune' ? 'Jeune plant' : '';
+  if (a < 1) return 'Planté cette année';
+  const n = Math.floor(a);
+  return `Planté il y a ${n} an${n > 1 ? 's' : ''}` + (n < 4 ? ' · en formation' : '');
+}
+
+function prochaineTache(p) {
+  if (typeof construireTaches !== 'function') return null;
+  try {
+    const faites = tachesCache && tachesCache.length
+      ? new Map(tachesCache.filter(t => t.fait).map(t => [t.cle, t.fait])) : new Map();
+    const liste = construireTaches(new Date(), derniereMeteo, faites)
+      .filter(t => t.plante.id === p.id && !t.fait);
+    return liste[0] || null;
+  } catch (e) { return null; }
+}
+
+async function ficheRapide(id) {
+  const p = plants.find(x => x.id === id);
+  if (!p) return;
+  highlight(id);
+  if (typeof p.lat === 'number') map.panTo([p.lat, p.lng], { animate: true });
+
+  const e = typeof ESPECES === 'object' ? ESPECES[especeDe(p)] : null;
+  const t = prochaineTache(p);
+  const meta = [p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · ');
+  const etat = { mort: 'Mort', souffre: 'Souffre', prevu: 'À planter' }[p.etat];
+  const age = ageTexte(p);
+  const pollen = e && e.pollen ? e.pollen.split(/(?<=\.)\s/)[0] : null;
+
+  const tache = t ? `<button class="q-tache ${t.an.niveau}" data-tache="${esc(t.cle)}">
+      <span class="q-prio">${esc(t.an.etiquette)}</span>
+      <b>${esc(t.iv.t)}</b>
+      <small>${esc(t.an.limite)}</small>
+    </button>` : '<div class="q-rien">Rien à faire dans les dix prochaines semaines</div>';
+
+  $('#quick').innerHTML = `<div class="qcard">
+    <div class="q-top">
+      <span class="q-sym">${symbole(p, 30)}</span>
+      <div class="q-id">
+        <b>${esc(p.nom)}</b>
+        <small>${esc(meta)}${etat ? ' · ' + etat : ''}</small>
+      </div>
+      <button class="closebtn" id="qClose" aria-label="Fermer">
+        <svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+    </div>
+    ${age ? `<div class="q-age">${esc(age)}</div>` : ''}
+    ${tache}
+    ${pollen ? `<div class="q-pollen"><span>POLLINISATION</span><p>${esc(pollen)}</p></div>` : ''}
+    <div class="q-actions">
+      <button class="btn" id="qFiche">Fiche complète</button>
+      ${t ? '<button class="btn primary" id="qComment">Comment faire</button>' : ''}
+    </div>
+  </div>`;
+
+  document.body.classList.add('fiche');   // remonte les messages au-dessus de la fiche
+  $('#qClose').onclick = fermerFiche;
+  $('#qFiche').onclick = () => { fermerFiche(); openPlant(id); };
+  if (t) $('#qComment').onclick = () => {
+    fermerFiche();
+    tachesCache = construireTaches(new Date(), derniereMeteo, new Map());
+    ouvrirFiche(t.cle);
+  };
+}
+
 /* ---------------------------- secours ---------------------------- */
 function bandeauBase(cause) {
   const b = el('div', 'alert');
@@ -2390,6 +2510,8 @@ async function boot() {
   renderList();
   renderLayerList();
 
+  const wcache = await DB.get('kv', 'weather').catch(() => null);
+  if (wcache && wcache.v) derniereMeteo = wcache.v;
   const ov = await DB.get('kv', 'overlay').catch(() => null);
   if (ov) applyOverlay(ov);
   dessinerParcelles();
