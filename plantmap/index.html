@@ -1387,6 +1387,8 @@ function toggleCadastre(force) {
   settings.cadastre = !!cadastreLayer;
   $('#btnCadastre').classList.toggle('primary', settings.cadastre);
   saveSettings(true);
+  // les étiquettes de parcelle dépendent de ce calque : les redessiner
+  if (typeof dessinerParcelles === 'function') dessinerParcelles();
 }
 
 /* ---------------------------- map ---------------------------- */
@@ -3218,10 +3220,13 @@ function dessinerParcelles() {
     const g = L.geoJSON(par.geom, { style: {
       color: '#2f7d3a', weight: 2.5, opacity: .95, fillColor: '#2f7d3a', fillOpacity: .07,
     } }).addTo(parcelLayer);
-    const c = g.getBounds().getCenter();
-    L.marker(c, { interactive: false, icon: L.divIcon({ className: '', iconSize: [120, 20],
-      iconAnchor: [60, 10],
-      html: `<div class="parcelbadge">${esc(par.section)} ${esc(par.numero)}</div>` }) }).addTo(parcelLayer);
+    // le plan cadastral porte déjà les numéros : on n'étiquette que s'il est éteint
+    if (!cadastreLayer) {
+      const c = g.getBounds().getCenter();
+      L.marker(c, { interactive: false, icon: L.divIcon({ className: '', iconSize: [110, 20],
+        iconAnchor: [55, 10],
+        html: `<div class="parcelbadge">${esc(par.section)} ${esc(par.numero)}</div>` }) }).addTo(parcelLayer);
+    }
   });
   // les tracés vivent dans overlayPane, sous les marqueurs : rien à réordonner
 }
