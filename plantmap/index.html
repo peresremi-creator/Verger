@@ -816,10 +816,12 @@ textarea.in{min-height:78px;resize:vertical}
 .pin{position:relative;display:grid;place-items:center}
 .pin .sym{display:block;filter:drop-shadow(0 1px 3px rgba(28,33,25,.55))}
 .pin.dead{opacity:.45}
-.pin b{position:absolute;top:21px;left:50%;transform:translateX(-50%);display:none;
-  font-size:11px;font-weight:650;white-space:nowrap;color:var(--ink);
-  background:rgba(255,255,255,.92);padding:2px 7px;border-radius:9px;
-  box-shadow:0 1px 4px rgba(28,33,25,.2);pointer-events:none}
+/* Étiquette à la façon des cartes : texte blanc cerné d'ombre, posé sur la
+   photo sans cartouche, pour ne pas masquer le sol. */
+.pin b{position:absolute;top:19px;left:50%;transform:translateX(-50%);display:none;
+  font-size:11.5px;font-weight:600;letter-spacing:.1px;white-space:nowrap;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8),0 0 9px rgba(0,0,0,.55);
+  pointer-events:none}
 body.zoomed .pin b,.pin.sel b{display:block}
 .pin.sel .sym{transform:scale(1.3)}
 
@@ -931,9 +933,8 @@ ul.fl.evi li::before{background:var(--danger)}
 #howtoBody .btn{margin-top:18px}
 
 /* ---------- parcelles ---------- */
-.parcelbadge{font-size:11px;font-weight:700;color:#1c2119;text-align:center;
-  background:rgba(255,255,255,.88);border-radius:8px;padding:2px 6px;
-  box-shadow:0 1px 3px rgba(28,33,25,.25);white-space:nowrap}
+.parcelbadge{font-size:11.5px;font-weight:700;letter-spacing:.4px;color:#fff;text-align:center;
+  text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75);white-space:nowrap}
 #parcelbar{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 80px);z-index:700;
   background:#fff;border-radius:18px;padding:12px 14px;display:none;align-items:center;gap:11px;
   font-size:13.5px;box-shadow:var(--sh2)}
@@ -968,6 +969,18 @@ ul.fl.evi li::before{background:var(--danger)}
 h4.fh.pou{color:var(--ink2)}
 .fpourquoi{margin:0 0 4px;font-size:14px;line-height:1.55;color:var(--ink);
   border-left:3px solid var(--line);padding-left:12px}
+
+/* ---------- fiche d'espèce ---------- */
+h4.fh.esp{color:var(--fruit)}
+.esp{background:var(--panel2);border-radius:15px;padding:13px 14px;margin-bottom:4px}
+.esp-l{margin-bottom:11px}
+.esp-l:last-child{margin-bottom:0}
+.esp-l span{display:block;font-size:10px;letter-spacing:.6px;font-weight:750;
+  color:var(--ink3);margin-bottom:3px}
+.esp-l p{margin:0;font-size:13.5px;line-height:1.5}
+#plantEspece{margin:4px 0 14px}
+#plantEspece h4.fh.esp{margin-top:6px}
+.hint.alerte{color:#9c1f42;font-weight:600}
 
 </style>
 </head>
@@ -1056,6 +1069,7 @@ h4.fh.pou{color:var(--ink2)}
     <label class="f"><span>POLLINISATEUR / NOTES</span>
       <textarea class="in" id="fNotes" placeholder="Pollinisateur, paillage, taille…"></textarea></label>
 
+    <div id="plantEspece"></div>
     <div class="hint" id="fCoords">—</div>
     <button class="btn" id="btnMove">Repositionner sur la carte</button>
     <button class="btn" id="btnMoveGps">Relever au GPS, au pied de l'arbre</button>
@@ -1156,6 +1170,7 @@ h4.fh.pou{color:var(--ink2)}
     <button class="btn primary" id="btnSaveSettings">Enregistrer les réglages</button>
 
     <label class="f" style="margin-top:18px"><span>DONNÉES</span></label>
+    <div id="saveState" class="hint"></div>
     <button class="btn" id="btnExport">Exporter une sauvegarde</button>
     <button class="btn" id="btnImport">Importer une sauvegarde ou un export Verger</button>
     <input type="file" id="jsonInput" accept="application/json,.json" hidden>
@@ -1560,6 +1575,8 @@ function loadForm(p, isNew) {
   $('#fHauteur').value = p.hauteur || ''; $('#fOrigine').value = p.origine || '';
   $('#fNotes').value = p.notes || '';
   $('#btnDelete').style.display = isNew ? 'none' : 'block';
+  const esp = $('#plantEspece');
+  if (esp) esp.innerHTML = isNew ? '' : (typeof blocEspece === 'function' ? blocEspece(p) : '');
   updateCoordsLabel();
   renderPhotos();
 }
@@ -1591,7 +1608,7 @@ async function savePlant() {
   await DB.put('plants', p);
   const i = plants.findIndex(x => x.id === p.id);
   if (i >= 0) plants[i] = p; else plants.push(p);
-  drawMarkers(); renderList(); majBadge(); renderParcelles(); closeSheet('sheetPlant');
+  drawMarkers(); renderList(); majBadge(); renderParcelles(); compterChangement(); closeSheet('sheetPlant');
   toast(`« ${p.nom} » enregistré`);
   editing = null;
 }
@@ -1812,8 +1829,10 @@ async function loadWeather() {
     latitude: settings.lat.toFixed(4), longitude: settings.lon.toFixed(4),
     current: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
     hourly: 'soil_temperature_6cm,soil_moisture_3_to_9cm',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',
-    timezone: 'Europe/Paris', forecast_days: 7,
+    // past_days : la pluie déjà tombée, et l'évapotranspiration de référence,
+    // sans lesquelles un rappel d'arrosage ne vaut rien
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration',
+    timezone: 'Europe/Paris', forecast_days: 7, past_days: 14,
   }).toString();
   try {
     const r = await fetch(u, { cache: 'no-store' });
@@ -1859,6 +1878,7 @@ function renderWeather(d, cachedAt) {
       <div class="wcell"><small>SOL À −6 cm</small><b>${fmt(soilT, '°')}</b></div>
       <div class="wcell"><small>HUMIDITÉ DU SOL</small><b>${soilM == null ? '—' : (soilM * 100).toFixed(0) + ' %'}</b></div>
     </div>
+    ${carteBilan(d)}
     <label class="f"><span>7 PROCHAINS JOURS</span></label><div class="days">`;
   (day.time || []).forEach((t, i) => {
     const mn = day.temperature_2m_min[i], mx = day.temperature_2m_max[i], pr = day.precipitation_sum[i];
@@ -1950,6 +1970,7 @@ function loadSettingsForm() {
     catch (e) { /* sans importance */ }
     $('#storageInfo').textContent = `${n} végétal(aux) en base, ${pos} positionné(s)`
       + (octets != null ? ` · ${(octets / 1048576).toFixed(1)} Mo dans le téléphone` : '');
+    majEtatSauvegarde();
   })();
 }
 
@@ -1964,13 +1985,14 @@ async function exportData() {
   // dans le visualiseur Claude, l'enregistrement passe par la capacité « downloads »
   try {
     const dl = window.claude?.use ? await window.claude.use('downloads') : null;
-    if (dl) { await dl.save({ filename, data: json }); toast('Sauvegarde enregistrée'); return; }
+    if (dl) { await dl.save({ filename, data: json }); noterSauvegarde(); toast('Sauvegarde enregistrée'); return; }
   } catch (e) { toast('Enregistrement refusé'); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  noterSauvegarde();
   toast('Sauvegarde exportée');
 }
 
@@ -2229,6 +2251,54 @@ function wire() {
   window.addEventListener('pagehide', () => objectUrls.forEach(u => URL.revokeObjectURL(u)));
 }
 
+/* ---------------------------- sauvegarde ----------------------------
+   Les données vivent dans le navigateur, et rien ne survit à un effacement
+   des données de site. L'application doit le dire, et le redire. */
+function noterSauvegarde() {
+  settings.lastExport = Date.now();
+  settings.changesSinceExport = 0;
+  saveSettings();
+  $('#savebanner')?.remove();
+  majEtatSauvegarde();
+}
+
+function compterChangement() {
+  settings.changesSinceExport = (settings.changesSinceExport || 0) + 1;
+  saveSettings(true);
+  if (settings.changesSinceExport >= 5) bandeauSauvegarde();
+}
+
+function joursDepuisExport() {
+  if (!settings.lastExport) return null;
+  return Math.floor((Date.now() - settings.lastExport) / 86400000);
+}
+
+function bandeauSauvegarde() {
+  if ($('#savebanner') || !plants.length) return;
+  const j = joursDepuisExport();
+  const b = el('div', 'alert');
+  b.id = 'savebanner';
+  b.style.cssText = 'position:absolute;left:10px;right:10px;top:calc(var(--safe-t) + 64px);z-index:645;margin:0';
+  b.innerHTML = `<b>${j == null ? 'Jamais sauvegardé' : `Dernière sauvegarde il y a ${j} j`}</b><br>
+    Vos ${plants.length} végétaux ne vivent que dans ce navigateur : effacer les données de site
+    les supprime. <a href="#" id="sbGo">Exporter maintenant</a> ·
+    <a href="#" id="sbNo" style="color:var(--ink2)">plus tard</a>`;
+  document.body.appendChild(b);
+  $('#sbGo').onclick = e => { e.preventDefault(); b.remove(); exportData(); };
+  $('#sbNo').onclick = e => { e.preventDefault(); b.remove(); settings.changesSinceExport = 0; saveSettings(true); };
+}
+
+function majEtatSauvegarde() {
+  const el2 = $('#saveState');
+  if (!el2) return;
+  const j = joursDepuisExport();
+  el2.textContent = !plants.length ? ''
+    : j == null ? 'Jamais sauvegardé. Effacer les données de site supprimerait tout.'
+    : j === 0 ? "Sauvegardé aujourd'hui."
+    : `Dernière sauvegarde il y a ${j} jour(s).`;
+  el2.className = 'hint' + (j == null || j > 30 ? ' alerte' : '');
+}
+
 /* ---------------------------- secours ---------------------------- */
 function bandeauBase(cause) {
   const b = el('div', 'alert');
@@ -2284,6 +2354,8 @@ async function boot() {
     setTimeout(() => toast(msg, 6000), 1200);
   }
   majBadge();
+  const jx = joursDepuisExport();
+  if (plants.length >= 3 && (jx == null || jx > 30)) setTimeout(bandeauSauvegarde, 2500);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
@@ -2291,6 +2363,21 @@ async function boot() {
 }
 window.loadWeather = loadWeather;
 document.addEventListener('DOMContentLoaded', boot);
+
+/* Carte du bilan hydrique, dans la feuille météo. */
+function carteBilan(d) {
+  const b = typeof bilanHydrique === 'function' ? bilanHydrique(d) : null;
+  if (!b) return '';
+  const mot = { soif: 'Déficit marqué', sec: 'Surface sèche',
+    humide: 'Sol pourvu', pluie: 'Pluie annoncée' }[b.niveau];
+  const cls = b.niveau === 'soif' ? 'alert' : b.niveau === 'sec' ? 'alert' : 'alert frost';
+  return `<div class="${cls}" style="margin-top:14px">
+    <b>Bilan hydrique · ${esc(mot)}</b><br>
+    ${b.pluie} mm de pluie sur ${b.jours} jours, ${b.perte} mm repris par évapotranspiration :
+    <b>${b.bilan > 0 ? '+' : ''}${b.bilan} mm</b>.
+    ${b.prevu ? `${b.prevu} mm annoncés sous trois jours.` : 'Aucune pluie sous trois jours.'}
+  </div>`;
+}
 
 
 /* ======================= Calendrier d'entretien =======================
@@ -2302,15 +2389,18 @@ document.addEventListener('DOMContentLoaded', boot);
 const FAMILLE_RULES = [
   ['pecher',     /p[eê]cher|persica|nectarine|brugnon/],
   ['kaki',       /diospyros|kaki|plaquemine/],
-  ['noyaux',     /cerisier|prunier|abricotier|armeniaca|prunus avium|prunus domestica|reine-?claude|mirabelle|quetsche|ragouminier|tomentosa/],
+  ['noyaux',     /cerisier|prunier|abricotier|armeniaca|prunus avium|prunus domestica|reine-?claude|mirabelle|quetsche|ragouminier|tomentosa|amandier|prunus dulcis/],
   ['pepins',     /malus|pommier|pyrus|poirier|nashi|cognassier|cydonia|alisier|sorbus|aubepine|aub[eé]pine/],
   ['framboise',  /framboise|framboisier|rubus idaeus/],
-  ['petitfruit', /groseill|cassis|caseill|ribes|myrtill|vaccinium|aronia/],
+  ['fraisier',   /fraisier|fraise|fragaria/],
+  ['petitfruit', /groseill|cassis|caseill|ribes|myrtill|vaccinium|aronia|camerisier|baie ?s? ?de ?mai|lonicera caerulea|haskap|am[ée]lanchier|goji|lycium/],
   ['liane',      /vigne|vitis|kiwi|actinidia|liane|grimpant|houblon/],
   ['noix',       /juglans|noyer|noisetier|corylus|ch[aâ]taign|casta/],
   ['aromatique', /lavand|thym|romarin|rosmarinus|sauge|salvia|origan|menthe|h[yi]sope/],
   ['haie',       /^haie|charmille|troene|troène|laurier|photinia|pyracantha/],
-  ['arbuste',    /goumi|elaeagnus|cornouiller|cornus|asimin|goyavier|acca|feijoa|poivrier|zanthoxylum|goji|lycium|sureau|argousier|m[uû]rier/],
+  ['asiminier',  /asimin|paw ?paw/],
+  ['murier',     /m[uû]rier|morus/],
+  ['arbuste',    /goumi|elaeagnus|cornouiller|cornus|goyavier|acca|feijoa|poivrier|zanthoxylum|sureau|argousier/],
 ];
 
 function familleDe(p) {
@@ -2385,6 +2475,20 @@ const INTERVENTIONS = {
       c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée.",
       crit: 2, pourquoi: "Les variétés astringentes sont immangeables fermes ; laissées trop longtemps, les fruits éclatent ou nourrissent les oiseaux." },
   ],
+  fraisier: [
+    { id: 'nettoyage', t: 'Nettoyage et paillage de printemps', du: [3, 1], au: [4, 10], saison: 'printemps',
+      c: "Retirer les feuilles sèches et les vieux stolons, remettre un paillage propre sous les touffes avant que les fruits ne se forment.",
+      crit: 2, pourquoi: "Les feuilles de l'hiver portent l'inoculum de la pourriture grise, et un fruit posé sur la terre nue pourrit avant de mûrir." },
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [5, 20], au: [7, 15], saison: 'ete',
+      c: "Cueillir avec la collerette, tous les deux jours, de préférence le matin.",
+      crit: 2, pourquoi: "Une fraise mûre ne tient pas deux jours de plus sur pied : elle se gâte ou nourrit les limaces." },
+    { id: 'stolons', t: 'Gestion des stolons', du: [6, 1], au: [8, 31], saison: 'ete',
+      c: "Supprimer les stolons pour grossir les fruits, ou en raciner quelques-uns en godets pour la planche de l'an prochain.",
+      crit: 2, pourquoi: "Chaque stolon laissé en place puise dans la touffe mère : les fruits rapetissent et la planche s'enchevêtre." },
+    { id: 'renouvellement', t: 'Renouveler un tiers de la planche', du: [8, 1], au: [9, 20], saison: 'automne',
+      c: "Replanter les jeunes plants issus des stolons sur une planche neuve, et arracher les touffes de trois ans.",
+      crit: 3, pourquoi: "Le rendement s'effondre dès la troisième année et les maladies s'accumulent dans le sol. Sans renouvellement régulier, la planche meurt lentement." },
+  ],
   petitfruit: [
     { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
       c: "Groseilliers, cassissiers et caseilliers fructifient sur le bois jeune : supprimer le bois de plus de trois ans, garder huit à dix branches vigoureuses.",
@@ -2420,6 +2524,25 @@ const INTERVENTIONS = {
       c: "Ramasser au sol dès la chute, laver, puis sécher à plat, à l'ombre et à l'air.",
       crit: 2, pourquoi: "Une noix laissée au sol noircit et moisit en quelques jours ; mal séchée, l'amande rancit." },
   ],
+  asiminier: [
+    { id: 'taille-minimale', t: 'Nettoyage léger', du: [11, 15], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
+      c: "L'asiminier a un port naturellement équilibré : on se contente du bois mort et des branches qui se croisent.",
+      crit: 1, pourquoi: "Presque rien à faire, et c'est voulu : tailler un asiminier le déséquilibre sans rien apporter. Le seul vrai levier de récolte est la pollinisation, pas le sécateur." },
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [9, 1], au: [10, 15], saison: 'automne',
+      c: "Début septembre. Le fruit cède au toucher et se détache seul ; il s'écrase au moindre choc et ne se garde que quelques jours.",
+      crit: 2, pourquoi: "Les asimines ne se conservent pas : cueillies trop tard elles tombent et s'écrasent, cueillies trop tôt elles ne mûrissent pas." },
+    { id: 'paillage', t: 'Paillage et compost au pied', du: [11, 1], au: [12, 31], saison: 'automne',
+      c: "Sol frais et profond : le paillage compte plus que l'arrosage pour cette espèce.",
+      crit: 2, pourquoi: "L'asiminier déteste le sec en surface ; ses racines sont fragiles et il repart mal après un stress hydrique." },
+  ],
+  murier: [
+    { id: 'taille-repos', t: 'Taille en plein repos', du: [11, 15], au: [2, 28], saison: 'hiver', meteo: 'horsGel',
+      c: "Le mûrier fructifie sur les pousses de l'année : il supporte une taille franche sans perdre sa récolte. Après la chute des feuilles et avant la montée de sève.",
+      crit: 2, pourquoi: "C'est le seul fruitier qu'on peut rabattre sans sacrifier l'année. Mais taillé au printemps, il saigne abondamment et s'affaiblit." },
+    { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 15], au: [8, 15], saison: 'ete',
+      c: "Le fruit se détache au moindre contact : secouer les branches au-dessus d'un drap.",
+      crit: 1, pourquoi: "Les mûres tombent seules et tachent durablement le sol, les dalles et les semelles." },
+  ],
   arbuste: [
     { id: 'taille-apres-fructification', t: 'Taille légère après fructification', du: [9, 1], au: [10, 31], saison: 'automne',
       c: "Cornouillers, goumis, poivriers et goyaviers fructifient sur bois de deux ans : juste de quoi aérer et contenir.",
@@ -2452,9 +2575,6 @@ const COMMUN = [
   { id: 'plantation', t: 'Plantation', quand: 'prevu', du: [11, 15], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
     c: "La fenêtre des racines nues : sol ressuyé, ni gelé ni détrempé. Planté avant les grands froids, l'arbre fait des racines tout l'hiver et démarre seul au printemps.",
       crit: 3, pourquoi: "La fenêtre des racines nues. Planté hors saison, un arbre démarre mal ou ne reprend pas ; planté avant les grands froids, il fait des racines tout l'hiver." },
-  { id: 'arrosage', t: 'Arrosage des jeunes plants', quand: 'jeune', siSec: true, du: [5, 15], au: [9, 15], saison: 'ete',
-    c: "Les deux premiers étés décident de la reprise. Un arrosage copieux et espacé fait plonger les racines ; un arrosage fréquent et léger les maintient en surface.",
-      crit: 3, pourquoi: "Les deux premiers étés décident de la reprise. Un jeune plant qui manque d'eau en juillet ne se rattrape pas à l'automne." },
   { id: 'paillage-jeune', t: 'Paillage des jeunes plants', quand: 'jeune', du: [10, 15], au: [12, 31], saison: 'automne',
     c: "Un paillage épais protège les racines jeunes, encore superficielles, du gel comme de la sécheresse.",
       crit: 2, pourquoi: "Les racines jeunes sont superficielles : sans paillage, elles gèlent l'hiver et grillent l'été." },
@@ -2579,6 +2699,8 @@ function construireTaches(now, meteo, faites) {
       der.an = analyse(der, meteo, now);
     });
   });
+  // l'arrosage ne vient pas du calendrier mais du bilan hydrique du moment
+  if (typeof tachesArrosage === 'function') out.push(...tachesArrosage(now, meteo, faites));
   out.sort((a, b) => a.ouverte !== b.ouverte ? (a.ouverte ? -1 : 1)
     : b.an.score - a.an.score || a.au - b.au);
   return out;
@@ -2832,6 +2954,7 @@ function ouvrirFiche(cle) {
     ${t.iv.pourquoi ? `<h4 class="fh pou">Pourquoi</h4><p class="fpourquoi">${esc(t.iv.pourquoi)}</p>` : ''}
     <p class="fintro">${esc(t.iv.c)}</p>
     ${f && f.special ? `<p class="fspecial">${esc(f.special)}</p>` : ''}
+    ${blocEspece(p)}
     ${f ? liste("Points d'attention", f.att, 'att') : ''}
     ${f ? liste('Le geste', f.gestes, 'ges') : ''}
     ${f ? liste('À éviter', f.eviter, 'evi') : ''}
@@ -2845,6 +2968,22 @@ function ouvrirFiche(cle) {
     toast(t.fait ? `« ${t.iv.t} » fait sur ${p.nom}` : 'Tâche rouverte');
   };
   openSheet('sheetHowto');
+}
+
+/* Bloc « sur cette espèce » : ce que la famille ne dit pas. */
+function blocEspece(p) {
+  const e = ESPECES[especeDe(p)];
+  if (!e) return '';
+  const l = (k, v) => v ? `<div class="esp-l"><span>${k}</span><p>${esc(v)}</p></div>` : '';
+  return `<h4 class="fh esp">Sur cette espèce — ${esc(e.nom)}</h4>
+    <div class="esp">
+      ${l('OÙ ELLE PORTE SES FRUITS', e.port)}
+      ${l('POLLINISATION', e.pollen)}
+      ${l('CE QUI LA MENACE', e.maladie)}
+      ${l('RECONNAÎTRE LA MATURITÉ', e.maturite)}
+      ${l('LA TAILLE, POUR ELLE', e.taille)}
+      ${l('L\'ERREUR FRÉQUENTE', e.piege)}
+    </div>`;
 }
 
 
@@ -3315,6 +3454,389 @@ function zoomParcelles() {
   });
   map.fitBounds(b.pad(0.1), { maxZoom: 20 });
   closeSheet('sheetLayers');
+}
+
+
+/* ======================= Fiches par espèce =======================
+   La famille décide du calendrier ; l'espèce décide du geste. C'est ici
+   qu'on dit où l'arbre porte ses fruits, ce qu'il lui faut pour nouer,
+   ce qui le menace et comment lire sa maturité.                      */
+const ESPECES = {
+  pommier: {
+    nom: 'Pommier', latin: 'Malus domestica',
+    port: "Fructifie sur des coursonnes, ces rameaux courts et ridés qui vivent plusieurs années. On les garde : les couper, c'est couper la récolte.",
+    pollen: "Autostérile en pratique : il faut un second pommier de floraison concordante à moins de 50 m. Les variétés triploïdes, comme la Reine des Reinettes, ne pollinisent personne et exigent elles-mêmes deux partenaires.",
+    maladie: "Tavelure par printemps humide, carpocapse en juin, chancre sur plaies mal faites. Ramasser les fruits tombés coupe le cycle du carpocapse.",
+    maturite: "Pépins bruns et pédoncule qui cède quand on bascule le fruit à l'horizontale.",
+    piege: "Rabattre sévèrement un arbre adulte : il répond par une forêt de gourmands et met deux ans à s'en remettre.",
+    taille: "Taille d'hiver classique, hors gel. Arquer les branches verticales met à fruit mieux que les couper.",
+  },
+  poirier: {
+    nom: 'Poirier', latin: 'Pyrus communis',
+    port: "Porte sur des lambourdes et des dards qui se transforment en bourses à fruits. Le poirier se dégarnit du bas si on ne le rabat jamais.",
+    pollen: "Autostérile : deux variétés qui fleurissent ensemble. Conférence et Williams se pollinisent bien mutuellement.",
+    maladie: "Tavelure, et surtout le feu bactérien, qui noircit les pousses en crosse. Outil désinfecté entre deux arbres, et on brûle les rameaux atteints.",
+    maturite: "Se cueille ferme, avant maturité complète : le poirier mûrit en fruitier, pas sur l'arbre. Cueilli trop tard, le cœur devient farineux.",
+    piege: "Attendre que la poire soit molle sur l'arbre. À ce stade elle est déjà blette au centre.",
+    taille: "Supporte une taille plus franche que le pommier, et le palissage lui va bien.",
+  },
+  nashi: {
+    nom: 'Nashi', latin: 'Pyrus pyrifolia',
+    port: "Fructifie comme un poirier, sur lambourdes, mais la mise à fruit est plus rapide et la charge vite excessive.",
+    pollen: "Autostérile : un autre nashi ou un poirier européen de floraison concordante.",
+    maladie: "Tavelure et feu bactérien, comme le poirier.",
+    maturite: "Se croque ferme et juteux, contrairement à la poire : la couleur du fond vire du vert au bronze.",
+    piege: "Ne pas éclaircir : les fruits restent petits et les branches cassent.",
+    taille: "Éclaircir franchement les fruits, un par bouquet.",
+  },
+  cognassier: {
+    nom: 'Cognassier', latin: 'Cydonia oblonga',
+    port: "Fructifie à l'extrémité des pousses de l'année : une taille courte systématique supprime la récolte.",
+    pollen: "Autofertile, ce qui en fait un fruitier facile à isoler.",
+    maladie: "Très sensible à l'entomosporiose et au feu bactérien. Ramasser les feuilles tachées à l'automne.",
+    maturite: "Le duvet s'efface, le fruit passe du vert au jaune franc et embaume. Récolte avant les fortes gelées.",
+    piege: "Tailler court chaque hiver, réflexe pris sur le pommier : le cognassier ne fructifie pas comme lui.",
+    taille: "Taille légère, surtout du nettoyage. Drageonne beaucoup : supprimer les rejets au ras.",
+  },
+  cerisier: {
+    nom: 'Cerisier', latin: 'Prunus avium',
+    port: "Porte sur des bouquets de mai, des rameaux très courts qui produisent pendant des années. Les supprimer, c'est supprimer la récolte durablement.",
+    pollen: "La plupart des bigarreaux sont autostériles et exigent un pollinisateur compatible. Lapins fait exception : autofertile, il pollinise aussi ses voisins.",
+    maladie: "Gommose sur toute plaie ouverte au mauvais moment, monilia sur fleurs par printemps humide, mouche de la cerise sur les variétés tardives.",
+    maturite: "La couleur ne suffit pas : goûter. La cerise prend l'essentiel de son sucre les trois derniers jours.",
+    piege: "Le tailler en hiver. C'est le Prunus le plus sensible : une plaie de décembre peut coûter une charpentière.",
+    taille: "Le moins possible, et seulement de fin août à fin septembre. S'en tenir au bois mort et aux rameaux fins.",
+  },
+  prunier: {
+    nom: 'Prunier', latin: 'Prunus domestica',
+    port: "Fructifie sur bouquets de mai et sur rameaux d'un an. Il se surcharge naturellement et casse sous le poids.",
+    pollen: "Reine-Claude dorée est autostérile : il lui faut une Reine-Claude d'Oullins ou équivalent. Les quetsches sont souvent autofertiles.",
+    maladie: "Gommose, et la sharka, virose incurable transmise par pucerons, qui impose l'arrachage. Surveiller les anneaux décolorés sur feuilles et fruits.",
+    maturite: "La pruine, ce voile blanc, reste intacte sur un fruit non manipulé et mûr ; le fruit se détache seul.",
+    piege: "Laisser une branche se charger sans étayer : elle se fend au ras du tronc et la plaie ne cicatrise pas.",
+    taille: "Après récolte, mi-août à mi-septembre, par temps sec. Éclaircir la charge plutôt que de tailler gros.",
+  },
+  abricotier: {
+    nom: 'Abricotier', latin: 'Prunus armeniaca',
+    port: "Fructifie sur rameaux d'un an et sur bouquets de mai, qui s'épuisent vite : il faut renouveler le bois régulièrement.",
+    pollen: "Bergeron est autofertile, mais sa floraison très précoce le rend vulnérable au gel de printemps, surtout en altitude.",
+    maladie: "Monilia sur fleurs et rameaux, apoplexie qui fait dépérir une charpentière en pleine saison, gommose.",
+    maturite: "Le fruit cède sous le pouce et se détache sans effort ; la couleur côté ombre passe du vert au jaune.",
+    piege: "Tailler en hiver, ou tailler gros : l'abricotier marque mal et meurt par branches entières.",
+    taille: "Fin août à début septembre, petites coupes espacées dans le temps plutôt qu'une grosse.",
+  },
+  pecher: {
+    nom: 'Pêcher', latin: 'Prunus persica',
+    port: "Fructifie uniquement sur le bois de l'année précédente. Sans taille annuelle, la production fuit vers l'extérieur et l'arbre se dégarnit sans retour.",
+    pollen: "Autofertile : un seul sujet suffit. Mais il fleurit très tôt, souvent fin février en plaine : en altitude, le gel de printemps emporte la récolte plus souvent que la cloque.",
+    maladie: "La cloque domine tout : traitement cuprique à la chute des feuilles puis au gonflement des bourgeons, rien ne la guérit après coup.",
+    maturite: "Ne mûrit plus après cueillette. Le fruit cède au toucher près du pédoncule et se détache d'un quart de tour.",
+    piege: "Reporter le traitement d'automne. La récolte de l'été prochain se joue en novembre.",
+    taille: "Fin d'hiver, au gonflement des bourgeons, quand on distingue les boutons ronds à fleurs des pointus à bois.",
+  },
+  plaqueminier: {
+    nom: 'Plaqueminier, kaki', latin: 'Diospyros kaki, D. virginiana',
+    port: "Fructifie sur les pousses de l'année nées du bois de l'an passé. Une taille sévère supprime la récolte d'un coup.",
+    pollen: "Beaucoup de variétés sont parthénocarpiques et fructifient seules, sans pépins. Les hybrides rustiques nouent mieux avec un second sujet à proximité.",
+    maladie: "Peu de maladies. Le vrai risque est mécanique : le bois est cassant et les rameaux chargés se fendent.",
+    maturite: "Variétés astringentes : immangeables fermes, elles se cueillent dures puis blettissent à l'intérieur, ou restent sur l'arbre après une première gelée. Variétés non astringentes, type Fuyu : se croquent fermes.",
+    piege: "Goûter un kaki astringent ferme et condamner l'arbre. Il fallait attendre le blettissement.",
+    taille: "Taille légère de fin d'hiver. Raccourcir les rameaux trop longs qui plieront sous la charge.",
+  },
+  asiminier: {
+    nom: 'Asiminier, paw paw', latin: 'Asimina triloba',
+    port: "Port naturellement équilibré, il ne demande quasiment aucune taille. Fructifie sur le bois de l'année précédente.",
+    pollen: "Autostérile : deux variétés génétiquement différentes, à 3 à 5 m l'une de l'autre, dont les floraisons se chevauchent. Un sujet isolé fleurit chaque année sans jamais rien produire. Ses fleurs pourpres à odeur fermentée n'attirent pas les abeilles mais les mouches et les coléoptères, si bien que la nouaison reste souvent faible même à deux.",
+    maladie: "Pratiquement aucun ravageur sous nos climats : son feuillage contient des acétogénines répulsives.",
+    maturite: "Début septembre. Le fruit cède au toucher et se détache seul ; il s'écrase très facilement et ne se garde que quelques jours.",
+    piege: "Le planter en plein soleil les premières années : le jeune plant a besoin d'ombre avant de supporter l'exposition. Et le planter seul, ce qui garantit zéro fruit.",
+    taille: "Presque rien : bois mort et branches qui se croisent.",
+  },
+  murier: {
+    nom: 'Mûrier', latin: 'Morus alba, M. nigra',
+    port: "Fructifie sur les pousses de l'année : il supporte une taille franche sans perdre sa récolte, contrairement à la plupart des fruitiers.",
+    pollen: "Autofertile, souvent même sans fécondation.",
+    maladie: "Très robuste. Son défaut est la vigueur et les fruits qui tachent durablement tout ce qui se trouve dessous.",
+    maturite: "Le fruit se détache au moindre contact : on récolte en secouant au-dessus d'un drap.",
+    piege: "Le tailler au printemps : il saigne abondamment. Et le planter au-dessus d'une terrasse ou d'un passage.",
+    taille: "En plein repos, après la chute des feuilles et avant la montée de sève.",
+  },
+  kiwi: {
+    nom: 'Kiwi', latin: 'Actinidia deliciosa, A. chinensis',
+    port: "Liane vigoureuse qui demande un support solide. Fructifie sur les pousses de l'année nées sur le bois d'un an.",
+    pollen: "Dioïque : il faut un pied mâle pour quatre à six pieds femelles, à moins de 50 m, et des abeilles — le vent ne suffit pas. Sans mâle, aucun fruit, quelle que soit la taille. Les variétés autofertiles existent mais produisent mieux avec un mâle.",
+    maladie: "Robuste. Le risque principal est le gel de printemps sur les jeunes pousses, et le PSA sur les plantations récentes.",
+    maturite: "Récolte avant les premières fortes gelées, fruits encore fermes ; ils mûrissent ensuite à l'intérieur, accélérés par une pomme dans le sac.",
+    piege: "Acheter deux pieds sans vérifier le sexe, et attendre des fruits pendant des années. Les premiers fruits n'arrivent qu'après trois à cinq ans.",
+    taille: "Taille d'hiver de décembre à février, hors gel : supprimer environ la moitié du bois qui a fructifié, couper deux yeux au-dessus du dernier fruit. Deux tailles d'été, en juillet puis en août.",
+  },
+  vigne: {
+    nom: 'Vigne', latin: 'Vitis vinifera',
+    port: "Fructifie sur les rameaux de l'année issus du bois d'un an. Tout l'art tient dans le nombre d'yeux laissés : trop, et les grappes restent petites et acides.",
+    pollen: "Autofertile, les fleurs sont hermaphrodites : un seul pied donne du raisin.",
+    maladie: "Mildiou et oïdium par été humide, esca qui tue la souche par les grosses plaies. Ne jamais faire de grosse coupe, désinfecter entre deux pieds.",
+    maturite: "Les pépins brunissent, la rafle lignifie, le grain roule entre les doigts. Goûter plutôt que regarder.",
+    piege: "Tailler tard, après la montée de sève : la vigne pleure et s'affaiblit.",
+    taille: "Après la chute des feuilles, avant le débourrement, jamais sous −5 °C. Deux à trois yeux par courson.",
+  },
+  noyer: {
+    nom: 'Noyer', latin: 'Juglans regia',
+    port: "Fructifie à l'extrémité des pousses de l'année. Il n'a pas besoin d'être taillé pour produire.",
+    pollen: "Monoïque mais souvent dichogame : les fleurs mâles et femelles d'un même arbre ne sont pas réceptives en même temps. Fernor pollinise bien et accepte Franquette ou Meylannaise comme partenaire.",
+    maladie: "Anthracnose et bactériose par printemps humide ; mouche du brou qui noircit l'enveloppe depuis une quinzaine d'années.",
+    maturite: "Le brou se fend et la noix tombe seule. Ramasser vite : au sol, elle noircit en quelques jours.",
+    piege: "Le tailler en hiver ou au printemps : il saigne pendant des semaines. Et pailler le potager avec ses feuilles ou son broyat, à cause de la juglone.",
+    taille: "Fin d'été seulement, mi-juillet à mi-septembre, quand l'arbre est encore en feuilles.",
+  },
+  noisetier: {
+    nom: 'Noisetier', latin: 'Corylus avellana',
+    port: "Fructifie sur le bois d'un an. La touffe se renouvelle par ses rejets, qu'on gère plutôt qu'on ne combat.",
+    pollen: "Autostérile dans les faits : deux variétés différentes. La pollinisation se fait par le vent, en plein hiver.",
+    maladie: "Balanin de la noisette, qui pond dans le fruit vert ; phytopte qui fait de gros bourgeons avortés.",
+    maturite: "La noisette se détache de son involucre et tombe seule.",
+    piege: "Laisser la touffe s'épaissir indéfiniment : le centre ne produit plus.",
+    taille: "Recéper une tige sur trois en hiver, en gardant les plus jeunes.",
+  },
+  groseillier: {
+    nom: 'Groseillier, cassissier', latin: 'Ribes',
+    port: "Le groseillier à grappes fructifie sur le bois de deux et trois ans ; le cassissier surtout sur le bois d'un an. D'où une taille différente pour des arbustes qui se ressemblent.",
+    pollen: "Autofertiles, mais la présence d'une autre variété améliore la grosseur des grappes.",
+    maladie: "Oïdium américain sur cassissier, rouille vésiculeuse, pucerons qui gaufrent les feuilles au printemps.",
+    maturite: "Récolter la grappe entière quand les grains du bas sont colorés, pas grain par grain.",
+    piege: "Traiter le cassissier comme un groseillier et garder du vieux bois : la récolte s'effondre.",
+    taille: "Hiver, hors gel. Cassissier : renouveler fortement, un tiers des branches au ras chaque année.",
+  },
+  framboisier: {
+    nom: 'Framboisier', latin: 'Rubus idaeus',
+    port: "Les cannes vivent deux ans : elles poussent la première année, fructifient la seconde, puis meurent. Tout le geste découle de là.",
+    pollen: "Autofertile, et même très productif seul : la limite est la place, pas la pollinisation.",
+    maladie: "Pourriture grise par été humide, dessèchement des cannes qui noircit la base. Aérer la touffe vaut mieux que traiter.",
+    maturite: "Le fruit se détache seul du réceptacle, qui reste sur la canne.",
+    piege: "Confondre remontant et non-remontant et tailler au mauvais moment : on supprime la récolte entière.",
+    taille: "Non-remontants : couper au ras les cannes brunes qui ont fructifié. Remontants : tout rabattre pour une seule récolte d'automne.",
+  },
+  goumi: {
+    nom: 'Goumi du Japon', latin: 'Elaeagnus multiflora',
+    port: "Fructifie sur le bois d'un an. Fixateur d'azote : sa présence profite aux arbres voisins.",
+    pollen: "Partiellement autofertile : il donne seul, mais deux sujets d'origines différentes doublent franchement la récolte.",
+    maladie: "Pratiquement indemne de maladies et de ravageurs sous nos climats, ce qui en fait un arbuste de haie nourricière idéal.",
+    maturite: "Fruit rouge piqueté d'argent, qui devient doux et se détache seul ; cueilli trop tôt, il est astringent.",
+    piege: "Le tailler sévèrement : on perd la récolte et l'intérêt fixateur d'azote.",
+    taille: "Juste après la récolte, en juillet, et légèrement : on aère et on raccourcit les pousses les plus longues, sans toucher à la structure.",
+  },
+  cornouiller: {
+    nom: 'Cornouiller mâle', latin: 'Cornus mas',
+    port: "Fructifie sur le bois de deux ans. Fleurit en février, avant les feuilles : c'est l'une des premières ressources pour les abeilles.",
+    pollen: "Autostérile en pratique : deux sujets d'origines différentes.",
+    maladie: "Très robuste, aucune maladie notable : c'est l'un des rares fruitiers qu'on peut ignorer complètement sans conséquence.",
+    maturite: "Les cornouilles tombent seules quand elles sont mûres : étendre un drap plutôt que cueillir.",
+    piege: "Tailler en janvier et supprimer la floraison de février.",
+    taille: "Après la fructification, en fin d'été. Croissance lente : peu d'intervention.",
+  },
+  goyavier: {
+    nom: 'Goyavier du Brésil', latin: 'Acca sellowiana',
+    port: "Fructifie sur les pousses de l'année. Persistant, il marque le jardin en hiver.",
+    pollen: "La plupart des variétés sont autostériles : Mammoth et Gemini se pollinisent mutuellement, ce qui justifie de les avoir plantés ensemble.",
+    maladie: "Peu de problèmes ; craint surtout les froids secs et venteux en dessous de −10 °C.",
+    maturite: "Le fruit tombe seul à maturité : on récolte au sol, matin et soir.",
+    piege: "Cueillir sur l'arbre : le fruit n'est pas mûr tant qu'il tient.",
+    taille: "Légère, après récolte. Les pétales des fleurs sont comestibles et sucrés.",
+  },
+  poivrier: {
+    nom: 'Poivrier du Sichuan', latin: 'Zanthoxylum',
+    port: "Arbuste épineux drageonnant. Fructifie sur le bois d'un an.",
+    pollen: "Dioïque : il faut un pied mâle et un pied femelle. Seuls les pieds femelles portent les baies, et rien ne les distingue avant la floraison.",
+    maladie: "Robuste, sans ravageur notable. Il craint surtout l'excès d'eau en hiver dans un sol lourd.",
+    maturite: "Les capsules rouges s'ouvrent et libèrent une graine noire, qu'on élimine : c'est l'écorce de la capsule qui parfume.",
+    piege: "Planter trois sujets non sexés et n'obtenir aucune baie.",
+    taille: "Minimale, après récolte. Attention aux épines : gants épais.",
+  },
+  ragouminier: {
+    nom: 'Ragouminier', latin: 'Prunus tomentosa',
+    port: "Petit Prunus très précoce, fructifie sur le bois d'un an.",
+    pollen: "Autostérile : il lui faut un second ragouminier à proximité ; un cerisier ou un prunier ne le pollinise pas.",
+    maladie: "Sensible au monilia comme les autres Prunus : supprimer les rameaux desséchés dès qu'ils apparaissent.",
+    maturite: "Petites cerises rouges, acidulées, dès la fin juin.",
+    piege: "Le tailler en hiver par réflexe : comme tout Prunus, il gomme et chancre sur les plaies froides.",
+    taille: "Dans la foulée de la récolte, début juillet : supprimer le bois mort et quelques vieilles branches au ras pour renouveler la touffe.",
+  },
+  groseillier_maquereau: {
+    nom: 'Groseillier à maquereau', latin: 'Ribes uva-crispa',
+    port: "Épineux, il fructifie sur le bois de deux et trois ans et sur des coursonnes courtes. Le centre doit rester ouvert, sinon on ne récolte plus qu'en se piquant.",
+    pollen: "Autofertile : un seul pied produit, et il fleurit tôt, ce qui le rend précieux pour les premiers pollinisateurs.",
+    maladie: "L'oïdium américain avant tout : feutrage blanc puis brun sur les jeunes pousses et les fruits. Il se combat par l'aération de la touffe bien plus que par les traitements.",
+    maturite: "Deux récoltes possibles : vert et ferme en juin pour la cuisine, puis mûr et sucré en juillet pour le frais.",
+    piege: "Laisser la touffe s'épaissir : l'oïdium s'installe et la cueillette devient impossible entre les épines.",
+    taille: "Hiver, hors gel : ouvrir le centre en gobelet, supprimer le bois de plus de trois ans et les branches qui traînent au sol.",
+  },
+  camerisier: {
+    nom: 'Camerisier, baie de mai', latin: 'Lonicera caerulea',
+    port: "Fructifie sur le bois de l'année précédente. Arbuste lent, il demande très peu de taille les premières années.",
+    pollen: "Autostérile : deux variétés différentes et compatibles, plantées côte à côte. Un sujet seul ne donne rien, c'est l'erreur la plus courante sur cette espèce encore mal connue.",
+    maladie: "Pratiquement aucune. Sa rusticité est extrême, jusqu'à −40 °C : aucun climat français ne l'inquiète.",
+    maturite: "Les premiers fruits de l'année, dès mai. La couleur bleue arrive avant la maturité : attendre une bonne semaine de plus, sinon c'est acide.",
+    piege: "Cueillir dès que c'est bleu, trouver cela mauvais, et conclure que l'espèce ne vaut rien.",
+    taille: "Rien avant cinq ou six ans. Ensuite, recéper une vieille branche sur trois en hiver.",
+  },
+  fraisier: {
+    nom: 'Fraisier', latin: 'Fragaria × ananassa',
+    port: "Produit sur des touffes qui s'épuisent : le rendement chute dès la troisième année. La culture repose sur le renouvellement, pas sur la taille.",
+    pollen: "Autofertile, mais les fruits déformés viennent presque toujours d'une pollinisation incomplète : il faut des insectes.",
+    maladie: "Pourriture grise sur fruits qui touchent le sol, oïdium par temps couvert. Le paillage règle l'essentiel.",
+    maturite: "Rouge jusqu'au collet, sous la collerette. Une fraise cueillie blanche au pied ne mûrira pas.",
+    piege: "Garder la même planche plus de trois ans : la production s'effondre et les maladies s'installent dans le sol.",
+    taille: "Pas de taille : supprimer les stolons pour grossir les fruits, nettoyer les vieilles feuilles en mars, replanter un tiers de la planche chaque année en août.",
+  },
+  amandier: {
+    nom: 'Amandier', latin: 'Prunus dulcis',
+    port: "Fructifie sur rameaux d'un an et sur bouquets de mai, comme les autres Prunus.",
+    pollen: "La plupart des variétés sont autostériles et demandent un pollinisateur de floraison concordante. Les sélections récentes, type Lauranne, sont autofertiles.",
+    maladie: "Sensible à la cloque comme le pêcher, et à la moniliose sur fleurs. Le même traitement cuprique d'automne lui profite.",
+    maturite: "Le brou vert se fend et s'ouvre : la coque se dégage alors facilement. Récolte en septembre.",
+    piege: "Le planter en altitude ou en fond de vallon : il fleurit en février, et une gelée suffit à supprimer l'année entière.",
+    taille: "Comme les fruitiers à noyau : après récolte, fin août à septembre, jamais en hiver.",
+  },
+  amelanchier: {
+    nom: 'Amélanchier', latin: 'Amelanchier lamarckii, A. alnifolia',
+    port: "Fructifie sur le bois de deux ans. Drageonne et forme une cépée naturelle, qu'on laisse volontiers faire.",
+    pollen: "Autofertile : un seul sujet produit, à deux la récolte est plus régulière.",
+    maladie: "Robuste. Le vrai concurrent n'est pas une maladie mais les merles, qui vident l'arbuste en deux jours.",
+    maturite: "Les baies passent du rouge au pourpre presque noir, et c'est seulement là qu'elles sont sucrées. Juin.",
+    piege: "Compter sur une récolte sans filet : les oiseaux arrivent toujours avant.",
+    taille: "Quasiment rien : supprimer le bois mort et recéper une tige sur quatre en hiver pour renouveler la cépée.",
+  },
+  goji: {
+    nom: 'Goji, lyciet', latin: 'Lycium barbarum',
+    port: "Fructifie sur les pousses de l'année : on peut donc le rabattre franchement en hiver sans perdre la récolte, et c'est même ce qui la déclenche.",
+    pollen: "Autofertile : un seul pied suffit, et il se multiplie tout seul par drageons et par semis.",
+    maladie: "Oïdium par été humide, et surtout une vigueur envahissante : il drageonne loin et se ressème.",
+    maturite: "Baies rouge orangé, molles au toucher, légèrement amères crues. Récolte échelonnée de juillet à octobre.",
+    piege: "Le laisser pousser libre : il devient un buisson désordonné et peu productif, et colonise la planche voisine.",
+    taille: "Rabattre sévèrement en fin d'hiver, garder une charpente courte, supprimer les drageons au fur et à mesure.",
+  },
+  lavande: {
+    nom: 'Lavandes, thyms, romarins, sauges', latin: 'Lamiacées',
+    port: "Ces sous-arbrisseaux ne repartent jamais du vieux bois nu. Toute la conduite consiste à ne jamais les laisser se dégarnir.",
+    pollen: "Sans objet : on récolte le feuillage et les fleurs, pas des fruits. En revanche leur floraison nourrit abeilles et syrphes au cœur de l'été, quand peu de choses fleurissent.",
+    maladie: "Craignent l'excès d'eau bien plus que le froid : en sol lourd, drainer ou planter sur butte.",
+    maturite: "Lavande : couper quand les premières fleurs de l'épi s'ouvrent, le parfum est à son maximum.",
+    piege: "Attendre deux ou trois ans sans tailler, puis rabattre dans le bois sec. La souche ne redémarre pas.",
+    taille: "Deux fois : rabattage d'un tiers au printemps, remise en forme après floraison, toujours sur partie feuillée.",
+  },
+};
+
+/* Rattache un végétal à sa fiche d'espèce. */
+const ESPECE_RULES = [
+  ['pommier', /malus|pommier/], ['poirier', /pyrus communis|poirier/], ['nashi', /nashi|pyrifolia/],
+  ['cognassier', /cognassier|cydonia/], ['cerisier', /cerisier|prunus avium|ragoumin/],
+  ['ragouminier', /ragoumin|tomentosa/],
+  ['prunier', /prunier|reine-?claude|mirabelle|quetsche|prunus domestica/],
+  ['abricotier', /abricot|armeniaca/], ['pecher', /p[eê]cher|persica|nectarin|brugnon/],
+  ['plaqueminier', /kaki|diospyros|plaquemin/], ['asiminier', /asimin|paw ?paw/],
+  ['murier', /m[uû]rier|morus/], ['kiwi', /kiwi|actinidia/], ['vigne', /vigne|vitis|raisin/],
+  ['noyer', /noyer|juglans/], ['noisetier', /noisetier|corylus/],
+  ['groseillier_maquereau', /maquereau|uva-?crispa|groseille ?[àa] ?maquereau/],
+  ['groseillier', /groseill|cassis|caseill|ribes/], ['framboisier', /framboise|rubus idaeus/],
+  ['camerisier', /camerisier|baie ?s? ?de ?mai|lonicera caerulea|haskap|cam[ée]rise/],
+  ['fraisier', /fraisier|fraise|fragaria/], ['amandier', /amandier|dulcis|amande/],
+  ['amelanchier', /am[ée]lanchier|amelanchier/], ['goji', /goji|lycium|lyciet/],
+  ['goumi', /goumi|elaeagnus/], ['cornouiller', /cornouiller|cornus/],
+  ['goyavier', /goyavier|acca|feijoa/], ['poivrier', /poivrier|zanthoxylum|sichuan/],
+  ['lavande', /lavand|thym|romarin|rosmarinus|sauge|salvia/],
+];
+
+function especeDe(p) {
+  const t = sansAccent(`${p.nom} ${p.espece} ${p.variete}`);
+  for (const [k, re] of ESPECE_RULES) if (re.test(t)) return k;
+  return null;
+}
+
+
+/* ======================= Bilan hydrique =======================
+   Un rappel d'arrosage qui ne regarde que le ciel du jour ne sert à rien.
+   On compare ce qui est tombé ces dix derniers jours à ce que le sol a
+   perdu par évapotranspiration sur la même période, et on tient compte
+   de la pluie annoncée avant de faire sortir quelqu'un avec un arrosoir. */
+const ARROSAGE_FENETRE = [[4, 15], [9, 30]];   // du 15 avril au 30 septembre
+const KC = 0.55;          // jeune sujet paillé : il ne consomme pas une surface nue
+const SEUIL_SEC = -8;     // mm : surface sèche
+const SEUIL_SOIF = -20;   // mm : déficit marqué
+
+/* Indices du tableau daily : les 14 premiers jours sont du passé. */
+function bilanHydrique(meteo, now = new Date()) {
+  const d = meteo && meteo.daily;
+  if (!d || !d.time || !d.precipitation_sum) return null;
+  const auj = d.time.findIndex(t => t >= now.toISOString().slice(0, 10));
+  if (auj < 0) return null;
+  const et0 = d.et0_fao_evapotranspiration || [];
+  let pluie = 0, perte = 0, jours = 0;
+  for (let i = Math.max(0, auj - 10); i < auj; i++) {
+    pluie += d.precipitation_sum[i] || 0;
+    perte += (et0[i] || 3.5) * KC;        // 3,5 mm/j : repli si l'ET0 manque
+    jours++;
+  }
+  let prevu = 0;
+  for (let i = auj; i < Math.min(d.time.length, auj + 3); i++) prevu += d.precipitation_sum[i] || 0;
+  let prevu7 = 0;
+  for (let i = auj; i < d.time.length; i++) prevu7 += d.precipitation_sum[i] || 0;
+  const bilan = pluie - perte;
+  const niveau = prevu >= 10 ? 'pluie'
+    : bilan <= SEUIL_SOIF ? 'soif'
+    : bilan <= SEUIL_SEC ? 'sec' : 'humide';
+  return { pluie: Math.round(pluie), perte: Math.round(perte), bilan: Math.round(bilan),
+    prevu: Math.round(prevu), prevu7: Math.round(prevu7), jours, niveau };
+}
+
+const semaineIso = (d = new Date()) => {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const an = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return `${t.getUTCFullYear()}-S${String(Math.ceil(((t - an) / 86400000 + 1) / 7)).padStart(2, '0')}`;
+};
+
+function dansFenetreArrosage(now) {
+  const dec = decalageJours('ete');
+  const a = new Date(now.getFullYear(), ARROSAGE_FENETRE[0][0] - 1, ARROSAGE_FENETRE[0][1] + dec);
+  const b = new Date(now.getFullYear(), ARROSAGE_FENETRE[1][0] - 1, ARROSAGE_FENETRE[1][1] + dec, 23, 59, 59);
+  return now >= a && now <= b ? { du: a, au: b } : null;
+}
+
+/* Tâche d'arrosage : dynamique, renouvelée chaque semaine tant que le sol
+   reste sec, et effacée dès qu'il pleut assez. */
+function tachesArrosage(now, meteo, faites) {
+  const f = dansFenetreArrosage(now);
+  if (!f) return [];
+  const b = bilanHydrique(meteo, now);
+  if (!b || b.niveau === 'humide' || b.niveau === 'pluie') return [];
+  const cibles = plants.filter(p => p.etat !== 'mort' && p.etat !== 'prevu' && stade(p) === 'jeune');
+  if (!cibles.length) return [];
+
+  const litres = b.niveau === 'soif' ? '30 à 40 L' : '20 L';
+  const sem = semaineIso(now);
+  const iv = {
+    id: 'arrosage', t: 'Arroser les jeunes plants', saison: 'ete', crit: b.niveau === 'soif' ? 3 : 2,
+    c: `${b.pluie} mm tombés en ${b.jours} jours, ${b.perte} mm repris par le sol et les feuilles : `
+      + `il manque ${Math.abs(b.bilan)} mm. Compter ${litres} par sujet, d'un coup, dans la cuvette.`
+      + (b.prevu7 ? ` ${b.prevu7} mm sont annoncés sur sept jours, pas de quoi rattraper.` : ' Aucune pluie annoncée sur sept jours.'),
+    pourquoi: b.niveau === 'soif'
+      ? "Le déficit est marqué et les racines d'un jeune plant ne descendent pas encore chercher l'eau. Un sujet qui souffre en juillet ne se rattrape pas à l'automne : il perd sa pousse de l'année, parfois davantage."
+      : "La surface est sèche et les racines jeunes y sont encore. Un arrosage copieux maintenant évite le stress ; attendre une semaine de plus le rend inévitable.",
+  };
+  return cibles.map(p => {
+    const cle = `${p.id}|arrosage|${sem}`;
+    return { cle, plante: p, iv, fam: 'commun', du: f.du, au: f.au, saison: 'ete',
+      ouverte: true, fait: faites.get(cle) || null,
+      reste: 7, dans: 0, stade: 'jeune',
+      meteo: { ton: b.niveau === 'soif' ? 'attendre' : 'bon',
+        texte: `Bilan ${b.bilan > 0 ? '+' : ''}${b.bilan} mm sur ${b.jours} jours` },
+      bilan: b,
+      an: { score: b.niveau === 'soif' ? 11 : 7, niveau: b.niveau === 'soif' ? 'haute' : 'moyenne',
+        etiquette: b.niveau === 'soif' ? 'Priorité haute' : 'À programmer',
+        limite: `Cette semaine · ${b.prevu ? b.prevu + ' mm annoncés sous 3 j' : 'aucune pluie sous 3 j'}`,
+        ton: b.niveau === 'soif' ? 'bloque' : 'serre', reste: 7, avant: 0,
+        creneaux: null, aucunCreneau: false },
+    };
+  });
 }
 
 </script>
