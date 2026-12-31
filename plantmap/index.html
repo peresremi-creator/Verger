@@ -1103,6 +1103,47 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
     background:var(--card);font:600 11.5px/1.4 ui-monospace,monospace;color:var(--ink)}
 }
 
+/* ---------- calendrier de travail ---------- */
+.plan-top{display:flex;align-items:flex-end;gap:11px;margin-bottom:11px}
+.plan-cap span{display:block;font-size:10.5px;letter-spacing:.7px;color:var(--ink3);font-weight:700;margin-bottom:5px}
+.plan-cap .seg{gap:5px}
+.plan-cap .seg button{padding:8px 11px;font-size:12.5px}
+.plan-top .btn-sm{height:38px}
+.plan-intro{margin:0 0 15px;font-size:12.5px;color:var(--ink3);line-height:1.45}
+.jour{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:10px}
+.jour header{display:flex;align-items:baseline;gap:9px;padding:0;border:none;margin-bottom:9px}
+.jour header b{display:block;font-size:14.5px;font-weight:700;text-transform:capitalize}
+.jour header small{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+.jour-ch{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.jauge{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:10px}
+.jauge div{height:100%;background:var(--accent);border-radius:2px}
+ul.plan-l{list-style:none;margin:0;padding:0}
+ul.plan-l li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+ul.plan-l li:first-child{border-top:none}
+ul.plan-l b{display:block;font-size:13.5px;font-weight:650}
+ul.plan-l small{display:block;font-size:11px;color:var(--ink3);margin-top:1px}
+ul.plan-l .duree{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+ul.plan-l.libre li,ul.plan-l.sourd li{border-top:1px solid var(--line)}
+ul.plan-l.sourd{opacity:.62}
+.lien{background:none;border:none;padding:4px 2px;font-size:12px;font-weight:650;color:var(--accent);cursor:pointer}
+.closebtn.mini{width:26px;height:26px;border-radius:9px}
+.modal{position:fixed;inset:0;z-index:1200;background:rgba(22,26,20,.42);
+  display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.choixjour{background:var(--panel);border-radius:18px;padding:16px;width:100%;max-width:460px;
+  max-height:78vh;overflow:auto;box-shadow:0 -8px 40px rgba(28,33,25,.3)}
+.choixjour h3{margin:0;font-size:16.5px;font-weight:750}
+.choixjour>p{margin:3px 0 13px;font-size:12.5px;color:var(--ink3)}
+.choix-l{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.choix-l button{text-align:left;padding:10px 12px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);cursor:pointer}
+.choix-l button b{display:block;font-size:13.5px;font-weight:650;text-transform:capitalize}
+.choix-l button small{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+@media (min-width: 1000px){ .modal{align-items:center} .choixjour{border-radius:16px} }
+
+/* une tuile qui dépasse ne doit jamais faire défiler la page de côté */
+html, body { overflow-x: hidden; max-width: 100%; }
+#map, .leaflet-container { overflow: hidden; max-width: 100vw; contain: paint; }
+
 </style>
 </head>
 <body>
@@ -1218,6 +1259,7 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
   <div class="grip"></div>
   <header>
     <h2>Entretien</h2>
+    <button class="btn-sm ghost" id="btnPlan">Calendrier</button>
     <button class="closebtn" data-close="sheetTasks" aria-label="Fermer"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body" id="tasksBody">
@@ -1226,6 +1268,16 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
 </section>
 
 <!-- ============ comment faire ============ -->
+<!-- ============ calendrier de travail ============ -->
+<section class="sheet" id="sheetPlan">
+  <div class="grip"></div>
+  <header>
+    <h2>Calendrier de travail</h2>
+    <button class="closebtn" data-close="sheetPlan"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+  </header>
+  <div class="body" id="planBody"></div>
+</section>
+
 <section class="sheet" id="sheetHowto">
   <div class="grip"></div>
   <header>
@@ -1255,6 +1307,7 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
     <button class="closebtn" data-close="sheetLayers"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
   <div class="body">
+    <p class="alert" id="layerNote" style="display:none;margin:0 0 12px"></p>
     <div id="layerList"></div>
     <div class="hint">La photo aérienne IGN est la plus précise en France. Si elle ne charge pas (hors ligne), importez votre propre vue aérienne ci-dessous — elle est stockée dans le téléphone et fonctionne sans réseau.</div>
     <label class="f"><span>CALQUES</span></label>
@@ -1311,6 +1364,7 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
         <dt><kbd>L</kbd></dt><dd>Liste des végétaux</dd>
         <dt><kbd>E</kbd></dt><dd>Entretien</dd>
         <dt><kbd>M</kbd></dt><dd>Météo</dd>
+        <dt><kbd>K</kbd></dt><dd>Calendrier de travail</dd>
         <dt><kbd>G</kbd></dt><dd>Relever ma position</dd>
         <dt><kbd>C</kbd></dt><dd>Afficher ou masquer le cadastre</dd>
         <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoomer par demi-niveau</dd>
@@ -1487,13 +1541,19 @@ const BASEMAPS = {
   'none': { label: 'Aucun fond', sub: 'Pour une vue aérienne importée', url: null, opts: {} },
 };
 
-function setBasemap(key) {
-  settings.basemap = key;
+/* `parChoix` distingue le fond que l'utilisateur a choisi du fond affiché :
+   un incident réseau ne doit pas remplacer sa préférence pour toujours. */
+function setBasemap(key, parChoix = true) {
+  if (parChoix) settings.basemap = key;
+  basemapActif = key;
   if (baseLayer) map.removeLayer(baseLayer), baseLayer = null;
   const b = BASEMAPS[key];
   if (b && b.url) {
-    baseLayer = L.tileLayer(b.url, { ...b.opts, crossOrigin: true, keepBuffer: 3 }).addTo(map);
+    // pas de crossOrigin : on ne lit jamais les pixels des tuiles, et l'exiger
+    // transforme en échec des tuiles qui se chargeraient très bien
+    baseLayer = L.tileLayer(b.url, { ...b.opts, keepBuffer: 3 }).addTo(map);
     baseLayer.on('tileerror', onTileError);
+    baseLayer.on('tileload', onTileLoad);
   }
   if (cadastreLayer) cadastreLayer.bringToFront();
   renderLayerList();
@@ -1504,33 +1564,82 @@ function setBasemap(key) {
    politique de sécurité d'un visualiseur), on passe au suivant, puis on
    propose d'importer une vue aérienne depuis le téléphone. */
 const FALLBACK = ['ign-ortho', 'esri-sat', 'osm'];
-let tileErrors = 0, tileFailed = new Set();
+let basemapActif = null, tileErrors = 0, tileOk = 0, tileFailed = new Set();
+
+/* Une tuile chargée annule les échecs précédents : sur une liaison 5G,
+   quelques tuiles perdues ne veulent pas dire que le serveur est tombé. */
+function onTileLoad() {
+  tileErrors = 0;
+  const b = $('#tilebanner');
+  if (b) { b.remove(); if (typeof fondVide === 'function') fondVide(false); }
+  if (++tileOk < 8) return;
+  tileOk = 0;
+  if (!tileFailed.size) return;
+  tileFailed.clear();                       // le réseau est revenu
+  if (basemapActif !== settings.basemap && BASEMAPS[settings.basemap]) {
+    toast(`${BASEMAPS[settings.basemap].label} de nouveau disponible`, 3500);
+    setBasemap(settings.basemap, false);
+  }
+}
+
 function onTileError() {
-  const cur = settings.basemap;
-  if (++tileErrors < 5 || tileFailed.has(cur)) return;
+  const cur = basemapActif || settings.basemap;
+  tileOk = 0;
+  if (++tileErrors < 8 || tileFailed.has(cur)) return;   // seuil : un vrai décrochage
   tileFailed.add(cur);
   tileErrors = 0;
   const next = FALLBACK.find(k => !tileFailed.has(k));
   if (next) {
     toast(`${BASEMAPS[cur].label} indisponible — essai de ${BASEMAPS[next].label}`, 4000);
-    setBasemap(next);
+    setBasemap(next, false);               // repli temporaire, la préférence est gardée
   } else if (!imgOverlay) {
     showTileBanner();
   }
 }
 
+/* Sans tuiles, la carte reste une surface lisible : un quadrillage discret
+   garde le repère d'échelle pendant que les épingles, les parcelles et le
+   GPS continuent de fonctionner. */
+function fondVide(on) {
+  const m = document.getElementById('map');
+  if (!m) return;
+  m.style.background = on
+    ? 'repeating-linear-gradient(0deg,rgba(47,125,58,.10) 0 1px,transparent 1px 28px),'
+      + 'repeating-linear-gradient(90deg,rgba(47,125,58,.10) 0 1px,transparent 1px 28px),#e9eee6'
+    : '';
+}
+
 function showTileBanner() {
   if ($('#tilebanner')) return;
+  fondVide(true);
   const b = el('div', 'alert');
   b.id = 'tilebanner';
   b.style.cssText = 'position:absolute;left:10px;right:10px;top:calc(var(--safe-t) + 62px);z-index:640;margin:0';
-  b.innerHTML = `Les fonds de carte en ligne sont inaccessibles ici.
-    <a href="#" id="bOpen" style="color:var(--accent)">Importer ma vue aérienne</a> —
+  b.innerHTML = `<b>Fonds de carte indisponibles ici.</b> Tout le reste fonctionne ;
+    ils reviennent une fois l'application installée.
+    <a href="#" id="bRetry" style="color:var(--accent)">Réessayer</a> ·
+    <a href="#" id="bOpen" style="color:var(--accent)">Importer ma vue aérienne</a> ·
     <a href="#" id="bHide" style="color:var(--ink2)">masquer</a>`;
   document.body.appendChild(b);
+  const reessayer = () => {
+    tileFailed.clear(); tileErrors = 0; tileOk = 0;
+    b.remove(); fondVide(false);
+    setBasemap(settings.basemap || FALLBACK[0], false);   // on revient au fond choisi
+  };
+  $('#bRetry').onclick = e => {
+    e.preventDefault();
+    reessayer();
+    toast('Nouvel essai des fonds de carte…');
+  };
+  // un seul réessai silencieux : le réseau peut revenir juste après le lancement
+  if (!window.__tileAutoRetry) {
+    window.__tileAutoRetry = true;
+    setTimeout(() => { if (document.getElementById('tilebanner')) reessayer(); }, 6000);
+  }
   $('#bOpen').onclick = e => { e.preventDefault(); renderLayerList(); openSheet('sheetLayers'); };
   $('#bHide').onclick = e => { e.preventDefault(); b.remove(); };
 }
+
 
 function toggleCadastre(force) {
   const on = force != null ? force : !cadastreLayer;
@@ -2110,7 +2219,7 @@ async function loadWeather() {
     // past_days : la pluie déjà tombée, et l'évapotranspiration de référence,
     // sans lesquelles un rappel d'arrosage ne vaut rien
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration',
-    timezone: 'Europe/Paris', forecast_days: 7, past_days: 14,
+    timezone: 'Europe/Paris', forecast_days: 16, past_days: 14,
   }).toString();
   try {
     const r = await fetch(u, { cache: 'no-store' });
@@ -2207,6 +2316,7 @@ async function applyOverlay(rec) {
   imgOverlay.bringToBack();
   if (baseLayer) baseLayer.bringToBack();
   $('#tilebanner')?.remove();
+  fondVide(false);                         // la vue importée remplace le quadrillage
   $('#overlayState').innerHTML = `Vue aérienne importée active. <a href="#" id="rmOverlay" style="color:var(--danger)">Retirer</a>`;
   $('#rmOverlay').onclick = async e => {
     e.preventDefault(); await DB.del('kv', 'overlay'); applyOverlay(null); toast('Vue aérienne retirée');
@@ -2447,6 +2557,16 @@ function renderLayerList() {
     btn.onclick = () => { setBasemap(k); toast(b.label); };
     box.appendChild(btn);
   });
+  // le fond affiché peut différer du fond choisi : un repli temporaire
+  const note = $('#layerNote');
+  if (note) {
+    const replie = basemapActif && basemapActif !== settings.basemap && BASEMAPS[basemapActif];
+    note.innerHTML = replie
+      ? `Repli temporaire sur <b>${esc(BASEMAPS[basemapActif].label)}</b> : le réseau n'a pas répondu.
+         Votre choix est conservé et reviendra dès que les tuiles se chargeront.`
+      : '';
+    note.style.display = replie ? 'block' : 'none';
+  }
 }
 
 /* ---------------------------- câblage ---------------------------- */
@@ -2481,6 +2601,7 @@ function wire() {
 
   $('#btnWeather').onclick = () => { openSheet('sheetWeather'); loadWeather(); };
   $('#btnTasks').onclick = () => { openSheet('sheetTasks'); renderTaches(); };
+  $('#btnPlan').onclick = () => { openSheet('sheetPlan'); renderPlanning(); };
   $('#btnLayers').onclick = () => { renderLayerList(); renderParcelles(); openSheet('sheetLayers'); };
   $('#btnMenu').onclick = () => { loadSettingsForm(); openSheet('sheetMenu'); };
 
@@ -2503,6 +2624,7 @@ function wire() {
     else if (k === 'l') { renderList(); openSheet('sheetList'); e.preventDefault(); }
     else if (k === 'e') { openSheet('sheetTasks'); renderTaches(); e.preventDefault(); }
     else if (k === 'm') { openSheet('sheetWeather'); loadWeather(); e.preventDefault(); }
+    else if (k === 'k') { openSheet('sheetPlan'); renderPlanning(); e.preventDefault(); }
     else if (k === 'g') { $('#btnGps').click(); e.preventDefault(); }
     else if (k === 'c') { toggleCadastre(!settings.cadastre); e.preventDefault(); }
     // zoomIn/zoomOut tiennent compte d'une animation en cours : setZoom l'ignore
@@ -3017,7 +3139,10 @@ const COMMUN = [
   { id: 'plantation', t: 'Plantation', quand: 'prevu', du: [11, 15], au: [3, 15], saison: 'hiver', meteo: 'horsGel',
     c: "La fenêtre des racines nues : sol ressuyé, ni gelé ni détrempé. Planté avant les grands froids, l'arbre fait des racines tout l'hiver et démarre seul au printemps.",
       crit: 3, pourquoi: "La fenêtre des racines nues. Planté hors saison, un arbre démarre mal ou ne reprend pas ; planté avant les grands froids, il fait des racines tout l'hiver." },
-  { id: 'paillage-jeune', t: 'Paillage des jeunes plants', quand: 'jeune', du: [10, 15], au: [12, 31], saison: 'automne',
+  { id: 'paillage-printemps', t: 'Paillage avant les chaleurs', quand: 'jeune', du: [3, 15], au: [5, 15], saison: 'printemps',
+    c: "Reconstituer le paillage avant l'été, sur un sol déjà réchauffé et encore humide : c'est lui qui gardera l'eau des pluies de printemps.",
+    crit: 2, pourquoi: "Un jeune plant n'a pas encore de racines profondes : il vit sur les vingt premiers centimètres de sol, qui sèchent les premiers. Pailler avant les chaleurs économise la moitié des arrosages de l'été. Posé trop tard, sur sol déjà sec, le paillage enferme la sécheresse au lieu de l'eau." },
+  { id: 'paillage-jeune', t: 'Paillage avant l\'hiver', quand: 'jeune', du: [10, 15], au: [12, 31], saison: 'automne',
     c: "Un paillage épais protège les racines jeunes, encore superficielles, du gel comme de la sécheresse.",
       crit: 2, pourquoi: "Les racines jeunes sont superficielles : sans paillage, elles gèlent l'hiver et grillent l'été." },
   { id: 'protections', t: 'Vérifier protections et attaches', quand: 'jeune', du: [11, 1], au: [2, 28], saison: 'hiver',
@@ -3733,6 +3858,17 @@ Object.assign(TECHNIQUES, {
              "Remettre du paillage avant la chaleur plutôt qu'arroser plus souvent."],
     eviter: ["Un peu d'eau tous les jours : les racines restent en surface et l'arbre devient dépendant.",
              "Arroser le feuillage en plein soleil."],
+  },
+  'commun/paillage-printemps': {
+    att: ["Attendre que le sol soit réchauffé : un paillage posé sur sol froid retarde le départ de végétation.",
+          "Le poser sur sol humide, après une pluie. Sur sol déjà sec, le paillage maintient la sécheresse.",
+          "À 650 m, les pluies de printemps sont la réserve de l'été : c'est elles que l'on garde."],
+    gestes: ["Désherber le cercle, puis arroser abondamment si le sol est ressuyé.",
+             "10 à 15 cm de broyat, de paille ou de tonte sèche, sur la largeur du houppier.",
+             "Dégager le collet sur une largeur de main.",
+             "Compléter le paillage de l'automne précédent plutôt que de le retirer."],
+    eviter: ["Pailler sur sol sec : l'eau de pluie ne passera plus.",
+             "La tonte fraîche en couche épaisse : elle fermente et chauffe contre les racines."],
   },
   'commun/paillage-jeune': {
     att: ["Les racines d'un jeune plant sont superficielles : elles souffrent du gel comme du sec.",
@@ -4731,6 +4867,312 @@ function tachesArrosage(now, meteo, faites) {
         creneaux: null, aucunCreneau: false },
     };
   });
+}
+
+
+/* ======================= Calendrier de travail =======================
+   Les tâches savent déjà quand elles s'ouvrent, ce qu'elles exigent du
+   temps et ce qu'elles coûtent en retard. Il manquait de les poser dans
+   des journées réelles : une journée au jardin est une ressource finie,
+   et la météo décide de ce qu'on peut y faire.                        */
+
+/* Durée indicative d'une intervention, en minutes par végétal. Ce sont
+   des ordres de grandeur de travail soigné, outil en main. */
+const DUREES = {
+  'pepins/taille-hiver': 30, 'pepins/taille-vert': 14, 'pepins/eclaircissage': 16,
+  'pepins/badigeon': 10, 'pepins/recolte': 22,
+  'noyaux/taille-apres-recolte': 25, 'noyaux/recolte': 20,
+  'pecher/taille-prefloraison': 22, 'pecher/taille-vert': 14,
+  'pecher/cloque-automne': 8, 'pecher/cloque-printemps': 8, 'pecher/recolte': 18,
+  'kaki/taille-legere': 18, 'kaki/eclaircissage': 14, 'kaki/recolte': 20,
+  'asiminier/taille-minimale': 12, 'asiminier/recolte': 12,
+  'murier/taille-repos': 25, 'murier/recolte': 25,
+  'liane/taille-hiver': 35, 'liane/rognage': 18, 'liane/recolte': 22,
+  'noix/taille-ete': 45, 'noix/recolte': 35,
+  'framboise/taille-cannes-ete': 12, 'framboise/taille-cannes-hiver': 12, 'framboise/recolte': 15,
+  'petitfruit/taille-hiver': 12, 'petitfruit/bouturage': 10, 'petitfruit/recolte': 15,
+  'fraisier/renouvellement': 10, 'fraisier/nettoyage': 7, 'fraisier/recolte': 12,
+  'arbuste/taille-apres-fructification': 14, 'arbuste/recolte': 12,
+  'haie/taille-automne': 20, 'haie/taille-fin-hiver': 20,
+  'aromatique/taille': 6, 'aromatique/recolte': 8,
+  plantation: 50, 'paillage-jeune': 14, protections: 9, arrosage: 6,
+};
+const DUREE_DEFAUT = 15;
+const MISE_EN_ROUTE = 20;   // sortir les outils, aller au fond du terrain, ranger
+
+function dureeTache(t) {
+  return DUREES[`${t.fam}/${t.iv.id}`] ?? DUREES[t.iv.id] ?? DUREE_DEFAUT;
+}
+
+const isoJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/* Les journées que la météo couvre encore, à partir d'aujourd'hui. */
+function joursPlanifiables(meteo, now) {
+  const d = meteo && meteo.daily;
+  if (!d || !d.time) return [];
+  const out = [];
+  d.time.forEach((t, i) => {
+    const j = new Date(t + 'T12:00:00');
+    if (j.getTime() + JOUR < now.getTime()) return;        // passé
+    out.push({
+      iso: t, date: j, i,
+      tmin: d.temperature_2m_min ? d.temperature_2m_min[i] : null,
+      tmax: d.temperature_2m_max ? d.temperature_2m_max[i] : null,
+      pluie: d.precipitation_sum ? d.precipitation_sum[i] : null,
+      code: d.weather_code ? d.weather_code[i] : null,
+    });
+  });
+  return out;
+}
+
+/* Une journée convient-elle à cette tâche ? Fenêtre, météo, rien d'autre. */
+function jourPossible(t, jour, daily) {
+  if (t.fait) return false;
+  const j = jour.date;
+  if (j < t.du || j > t.au) return false;
+  return jourConvient(t.iv, jour.i, daily);
+}
+
+/* Pourquoi une tâche n'a trouvé aucune journée : la réponse est utile. */
+function raisonSansJour(t, jours, daily) {
+  if (!jours.length) return "météo non chargée";
+  const dansFenetre = jours.filter(j => j.date >= t.du && j.date <= t.au);
+  if (!dansFenetre.length) {
+    return t.du > jours[jours.length - 1].date
+      ? `fenêtre ouverte le ${t.du.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+      : "fenêtre fermée";
+  }
+  const exigence = { sec: 'temps sec', horsGel: 'absence de gel', douxEtSec: 'temps doux et sec' }[t.iv.meteo];
+  return exigence ? `aucun jour ${exigence} d'ici là` : "journées déjà pleines";
+}
+
+/* Répartition : les plus urgentes d'abord, au plus tôt, sans dépasser
+   la capacité d'une journée. Une tâche qui ferme bientôt passe devant. */
+function proposerPlan(taches, jours, daily, capaciteMin, dejaPlanifie) {
+  const charge = {};
+  jours.forEach(j => { charge[j.iso] = 0; });
+  // ce qui est déjà posé occupe la place
+  (dejaPlanifie || []).forEach(({ t, iso }) => {
+    if (charge[iso] != null) charge[iso] += dureeTache(t);
+  });
+  const candidates = taches
+    .filter(t => !t.fait && !(dejaPlanifie || []).some(x => x.t.cle === t.cle))
+    .sort((a, b) => {
+      const ua = a.an ? a.an.score : 0, ub = b.an ? b.an.score : 0;
+      return ub - ua || a.au - b.au || dureeTache(a) - dureeTache(b);
+    });
+  const plan = [], refus = [];
+  candidates.forEach(t => {
+    const duree = dureeTache(t);
+    const possible = jours.filter(j => jourPossible(t, j, daily));
+    if (!possible.length) { refus.push({ t, raison: raisonSansJour(t, jours, daily) }); return; }
+    // première journée où la tâche tient encore
+    const choisi = possible.find(j => {
+      const base = charge[j.iso] ? 0 : MISE_EN_ROUTE;
+      return charge[j.iso] + base + duree <= capaciteMin;
+    });
+    if (!choisi) {
+      // la fenêtre est là mais les journées sont pleines : on le dit
+      refus.push({ t, raison: `journées pleines jusqu'au ${possible[possible.length - 1].date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` });
+      return;
+    }
+    if (!charge[choisi.iso]) charge[choisi.iso] = MISE_EN_ROUTE;
+    charge[choisi.iso] += duree;
+    plan.push({ t, iso: choisi.iso });
+  });
+  return { plan, refus, charge };
+}
+
+/* ---------- persistance ---------- */
+async function lirePlan() {
+  const r = await DB.get('kv', 'plan').catch(() => null);
+  return (r && r.v) || {};
+}
+async function ecrirePlan(obj) {
+  await DB.put('kv', { k: 'plan', v: obj }).catch(() => {});
+}
+async function planifier(cle, iso) {
+  const p = await lirePlan();
+  if (iso) p[cle] = iso; else delete p[cle];
+  await ecrirePlan(p);
+}
+/* Une entrée de plan qui ne correspond plus à rien est retirée. */
+function nettoyerPlan(p, taches, jours) {
+  const vivantes = new Set(taches.filter(t => !t.fait).map(t => t.cle));
+  const horizon = new Set(jours.map(j => j.iso));
+  let change = false;
+  Object.keys(p).forEach(cle => {
+    if (!vivantes.has(cle) || !horizon.has(p[cle])) { delete p[cle]; change = true; }
+  });
+  return change;
+}
+
+const CIELS = { 0: 'Ciel clair', 1: 'Peu nuageux', 2: 'Nuages', 3: 'Couvert', 45: 'Brouillard', 48: 'Brouillard givrant',
+  51: 'Bruine', 53: 'Bruine', 55: 'Bruine dense', 61: 'Pluie faible', 63: 'Pluie', 65: 'Pluie forte',
+  71: 'Neige', 73: 'Neige', 75: 'Neige forte', 80: 'Averses', 81: 'Averses', 82: 'Fortes averses',
+  95: 'Orage', 96: 'Orage', 99: 'Orage' };
+const cielTexte = c => CIELS[c] || '—';
+
+const minutesTexte = m => m >= 60
+  ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`
+  : `${m} min`;
+
+function nomJour(d, now) {
+  const demain = new Date(now); demain.setDate(demain.getDate() + 1);
+  if (d.toDateString() === now.toDateString()) return "Aujourd'hui";
+  if (d.toDateString() === demain.toDateString()) return 'Demain';
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/* ---------- affichage ---------- */
+let planCapacite = 240;      // minutes utiles par journée au jardin
+let planCache = null;
+
+async function renderPlanning() {
+  const body = $('#planBody');
+  const now = new Date();
+  const cached = await DB.get('kv', 'weather').catch(() => null);
+  const meteo = cached && cached.v;
+  const faites = await chargerFaites();
+  const taches = construireTaches(now, meteo, faites);
+  const jours = joursPlanifiables(meteo, now);
+  const daily = meteo && meteo.daily;
+
+  if (!jours.length) {
+    body.innerHTML = `<div class="empty">La météo n'est pas chargée : sans prévision, impossible de
+      proposer des créneaux. Ouvrez la météo une fois en ligne, puis revenez.</div>`;
+    return;
+  }
+
+  const p = await lirePlan();
+  if (nettoyerPlan(p, taches, jours)) await ecrirePlan(p);
+  const parCle = new Map(taches.map(t => [t.cle, t]));
+  const poses = Object.entries(p)
+    .filter(([cle]) => parCle.has(cle))
+    .map(([cle, iso]) => ({ t: parCle.get(cle), iso }));
+
+  planCache = { now, taches, jours, daily, poses };
+
+  const charge = {};
+  poses.forEach(({ t, iso }) => { charge[iso] = (charge[iso] || MISE_EN_ROUTE) + dureeTache(t); });
+
+  const restantes = taches.filter(t => !t.fait && !p[t.cle]);
+  const placables = restantes.filter(t => jours.some(j => jourPossible(t, j, daily)));
+
+  const entete = `
+    <div class="plan-top">
+      <div class="plan-cap">
+        <span>JOURNÉE TYPE</span>
+        <div class="seg" id="planCap">
+          <button type="button" data-m="180"${planCapacite === 180 ? ' class="on"' : ''}>3 h</button>
+          <button type="button" data-m="240"${planCapacite === 240 ? ' class="on"' : ''}>4 h</button>
+          <button type="button" data-m="360"${planCapacite === 360 ? ' class="on"' : ''}>6 h</button>
+        </div>
+      </div>
+      <button class="btn-sm grow" id="planGo">${poses.length ? 'Compléter le plan' : 'Proposer un plan'}</button>
+    </div>
+    <p class="plan-intro">Sur ${jours.length} jours de prévision, l'outil place d'abord ce qui ferme
+      le plus tôt, et ne retient qu'une journée dont la météo convient à chaque geste.</p>`;
+
+  const jourCartes = jours
+    .filter(j => poses.some(x => x.iso === j.iso))
+    .map(j => {
+      const dedans = poses.filter(x => x.iso === j.iso)
+        .sort((a, b) => (b.t.an ? b.t.an.score : 0) - (a.t.an ? a.t.an.score : 0));
+      const min = charge[j.iso] || 0;
+      const pct = Math.min(100, Math.round(min / planCapacite * 100));
+      const pluie = j.pluie != null && j.pluie >= 1;
+      return `<section class="jour">
+        <header>
+          <div class="grow">
+            <b>${esc(nomJour(j.date, now))}</b>
+            <small>${esc(cielTexte(j.code))}${j.tmax != null ? ` · ${Math.round(j.tmin)} à ${Math.round(j.tmax)} °C` : ''}${pluie ? ` · ${j.pluie.toFixed(1)} mm` : ''}</small>
+          </div>
+          <span class="jour-ch">${minutesTexte(min)}</span>
+        </header>
+        <div class="jauge"><div style="width:${pct}%"></div></div>
+        <ul class="plan-l">${dedans.map(({ t }) => `
+          <li>
+            <div class="grow">
+              <b>${esc(t.iv.t)}</b>
+              <small>${esc(t.plante.nom || '')}${t.reste <= 14 ? ` · fenêtre close dans ${t.reste} j` : ''}</small>
+            </div>
+            <span class="duree">${minutesTexte(dureeTache(t))}</span>
+            <button class="lien" data-bouge="${esc(t.cle)}">déplacer</button>
+            <button class="closebtn mini" data-ote="${esc(t.cle)}" aria-label="Retirer du plan">
+              <svg class="ic" style="width:15px;height:15px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg>
+            </button>
+          </li>`).join('')}</ul>
+      </section>`;
+    }).join('');
+
+  const reste = placables.length
+    ? `<h4 class="fh">À placer encore — ${placables.length}</h4>
+       <ul class="plan-l libre">${placables.slice(0, 14).map(t => `
+         <li>
+           <div class="grow"><b>${esc(t.iv.t)}</b><small>${esc(t.plante.nom || '')}</small></div>
+           <span class="duree">${minutesTexte(dureeTache(t))}</span>
+           <button class="lien" data-bouge="${esc(t.cle)}">placer</button>
+         </li>`).join('')}</ul>` : '';
+
+  const bloques = restantes.filter(t => !placables.includes(t))
+    .map(t => ({ t, raison: raisonSansJour(t, jours, daily) }));
+  const horsPortee = bloques.length
+    ? `<h4 class="fh">Hors de portée pour l'instant — ${bloques.length}</h4>
+       <ul class="plan-l sourd">${bloques.slice(0, 10).map(({ t, raison }) => `
+         <li><div class="grow"><b>${esc(t.iv.t)}</b><small>${esc(t.plante.nom || '')} · ${esc(raison)}</small></div></li>`).join('')}</ul>` : '';
+
+  body.innerHTML = entete
+    + (jourCartes || `<div class="empty">Aucune journée retenue pour l'instant.<br>
+        Touchez « Proposer un plan » : l'outil répartit les gestes ouverts sur les jours qui conviennent.</div>`)
+    + reste + horsPortee;
+
+  document.querySelectorAll('#planCap button').forEach(b => {
+    b.onclick = () => { planCapacite = +b.dataset.m; renderPlanning(); };
+  });
+  $('#planGo').onclick = async () => {
+    const { plan } = proposerPlan(taches, jours, daily, planCapacite, poses);
+    if (!plan.length) { toast("Rien de plus à placer sur cette période"); return; }
+    const courant = await lirePlan();
+    plan.forEach(({ t, iso }) => { courant[t.cle] = iso; });
+    await ecrirePlan(courant);
+    toast(`${plan.length} geste${plan.length > 1 ? 's' : ''} placé${plan.length > 1 ? 's' : ''}`);
+    renderPlanning();
+  };
+  body.querySelectorAll('[data-ote]').forEach(b => {
+    b.onclick = async () => { await planifier(b.dataset.ote, null); renderPlanning(); };
+  });
+  body.querySelectorAll('[data-bouge]').forEach(b => {
+    b.onclick = () => choisirJour(b.dataset.bouge);
+  });
+}
+
+/* Déplacer une tâche : on ne propose que les journées où elle est faisable. */
+function choisirJour(cle) {
+  if (!planCache) return;
+  const { taches, jours, daily, now } = planCache;
+  const t = taches.find(x => x.cle === cle);
+  if (!t) return;
+  const possibles = jours.filter(j => jourPossible(t, j, daily));
+  if (!possibles.length) { toast("Aucune journée ne convient à ce geste"); return; }
+  const h = `<div class="choixjour">
+    <h3>${esc(t.iv.t)}</h3>
+    <p>${esc(t.plante.nom || '')} · ${minutesTexte(dureeTache(t))}</p>
+    <div class="choix-l">${possibles.map(j => `
+      <button type="button" data-j="${j.iso}">
+        <b>${esc(nomJour(j.date, now))}</b>
+        <small>${esc(cielTexte(j.code))}${j.tmax != null ? ` · ${Math.round(j.tmax)} °C` : ''}</small>
+      </button>`).join('')}</div>
+    <button class="btn-sm ghost" id="choixAnnule">Annuler</button>
+  </div>`;
+  const d = el('div', 'modal'); d.id = 'choixModal'; d.innerHTML = h;
+  document.body.appendChild(d);
+  const fermer = () => d.remove();
+  d.querySelectorAll('[data-j]').forEach(b => {
+    b.onclick = async () => { await planifier(cle, b.dataset.j); fermer(); renderPlanning(); };
+  });
+  $('#choixAnnule').onclick = fermer;
+  d.onclick = e => { if (e.target === d) fermer(); };
 }
 
 
