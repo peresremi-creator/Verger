@@ -746,8 +746,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .closebtn{width:36px;height:36px;border-radius:12px;border:none;background:var(--panel2);
   color:var(--ink2);font-size:16px;display:grid;place-items:center;padding:0}
 
-label.f{display:block;margin:0 0 13px}
-label.f>span{display:block;font-size:11px;color:var(--ink2);margin-bottom:5px;
+label.f,div.f{display:block;margin:0 0 13px}
+label.f>span,div.f>span{display:block;font-size:11px;color:var(--ink2);margin-bottom:5px;
   letter-spacing:.5px;font-weight:650}
 .in{width:100%;padding:13px 13px;border-radius:14px;border:1.5px solid var(--line);
   background:#fff;outline:none}
@@ -1519,15 +1519,23 @@ function fruitDe(p) {
   return null;
 }
 
-/* Le symbole d'un végétal : son fruit, ou la pastille de sa strate. */
-function symbole(p, px) {
+/* Le symbole d'un végétal : celui de son espèce, à défaut celui de sa
+   famille de fruit, à défaut la pastille de sa strate. */
+function signe(p) {
+  const s = typeof symboleDe === 'function' ? symboleDe(p) : null;
+  if (s) return s;
   const f = fruitDe(p);
+  return f ? { c: FRUITS[f].c, d: FRUITS[f].d } : null;
+}
+
+function symbole(p, px) {
+  const sg = signe(p);
   const prevu = p.etat === 'prevu';
-  if (f) {
-    const c = FRUITS[f].c;
+  if (sg) {
+    const c = sg.c;
     return `<svg class="sym" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true">
       <g fill="${prevu ? 'none' : c}" stroke="${c}" stroke-width="${prevu ? 2.4 : 1.6}"
-         stroke-linejoin="round">${FRUITS[f].d}</g></svg>`;
+         stroke-linejoin="round">${sg.d}</g></svg>`;
   }
   const c = strateColor(p.strate);
   const r = px / 2 - 2;
@@ -1541,16 +1549,16 @@ function symbole(p, px) {
    Le nom n'apparaît que pour l'épingle sélectionnée : à soixante végétaux,
    des étiquettes permanentes encombrent la carte quoi qu'on fasse. */
 function epingleSvg(p, selected) {
-  const f = fruitDe(p);
-  const c = f ? FRUITS[f].c : strateColor(p.strate);
+  const sg = signe(p);
+  const c = sg ? sg.c : strateColor(p.strate);
   const prevu = p.etat === 'prevu';
   const w = selected ? 32 : 28, h = selected ? 40 : 35;
   const corps = prevu
     ? `fill="#fff" stroke="${c}" stroke-width="2.6" stroke-dasharray="3.4 2.6"`
     : `fill="${c}" stroke="#fff" stroke-width="${selected ? 2.6 : 2}"`;
-  const dedans = f
+  const dedans = sg
     ? `<g transform="translate(5.6,4.9) scale(0.7)" fill="${c}" stroke="${c}"
-         stroke-width="1.5" stroke-linejoin="round">${FRUITS[f].d}</g>`
+         stroke-width="1.5" stroke-linejoin="round">${sg.d}</g>`
     : `<circle cx="14" cy="13.3" r="3.6" fill="${c}"/>`;
   return `<svg width="${w}" height="${h}" viewBox="0 0 28 35" aria-hidden="true">
       <path d="M14 34.5C14 34.5 26.5 20.8 26.5 13.5A12.5 12.5 0 0 0 1.5 13.5C1.5 20.8 14 34.5 14 34.5Z" ${corps}/>
@@ -4415,6 +4423,73 @@ function suggererVarietes() {
   // tant que l'espèce est inconnue, on propose tout : c'est la variété qui la nommera
   const noms = esp ? varietesDe(esp) : Object.values(VARIETES).map(v => v.nom).sort((a, b) => a.localeCompare(b, 'fr'));
   dl.innerHTML = noms.map(n => `<option value="${esc(n)}">`).join('');
+}
+
+
+/* ======================= Symboles par espèce =======================
+   Un dessin et une couleur pour chaque espèce : deux plantes différentes
+   ne doivent jamais porter le même signe sur la carte. La variété ne
+   change que la teinte, quand sa chair ou sa peau l'impose.          */
+const SYMBOLES = {
+  pommier: { c: '#c0392b', d: '<path d="M12 7.2c1.6-1.6 4-2 5.7-.6 2 1.6 2.2 5 .8 8.2-1.1 2.6-2.8 4.8-4.3 4.8-.9 0-1.5-.5-2.2-.5s-1.3.5-2.2.5c-1.5 0-3.2-2.2-4.3-4.8C4.1 11.6 4.3 8.2 6.3 6.6 8 5.2 10.4 5.6 12 7.2z"/><path d="M12 7V4.2c0-1 .9-1.8 2.2-1.8" fill="none" stroke-width="1.6" stroke-linecap="round"/>' },
+  poirier: { c: '#9d8c22', d: '<path d="M12 2.8c1.2 0 2 .8 2 1.9 0 1.3-1 2-1 3.3 0 1.4 1.3 2 2.6 3.4 1.4 1.5 2.1 3.2 2.1 5 0 2.6-2.5 4.4-5.7 4.4S6.3 19 6.3 16.4c0-1.8.7-3.5 2.1-5C9.7 10 11 9.4 11 8c0-1.3-1-2-1-3.3 0-1.1.8-1.9 2-1.9z"/>' },
+  nashi: { c: '#b0813e', d: '<ellipse cx="12" cy="14.6" rx="7" ry="6.2"/><path d="M12 8.4V3.6" fill="none" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 13.2h12.8" fill="none" stroke="#fff" stroke-width="1.1" opacity=".5"/>' },
+  cognassier: { c: '#c49a1e', d: '<path d="M12 5.4c1.1 0 1.6.9 2.5 2 1 1.2 2.9 1.6 3.9 3.4 1.1 2 .7 4.6-.9 6.4-1.4 1.6-3.4 2.4-5.5 2.4s-4.1-.8-5.5-2.4c-1.6-1.8-2-4.4-.9-6.4 1-1.8 2.9-2.2 3.9-3.4.9-1.1 1.4-2 2.5-2z"/><path d="M12 5.6V2.8" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M12 5.8c1.5-1.8 3.4-1.9 4.6-1.2-1.1 1.4-2.6 1.6-4.6 1.2z"/>' },
+  cerisier: { c: '#96203a', d: '<circle cx="8" cy="16.5" r="4"/><circle cx="16.5" cy="17.5" r="3.4"/><path d="M8 12.5C8 8 11 5 15 3.5M16.5 14C16 10.5 15.8 6 15 3.5" fill="none" stroke-width="1.6" stroke-linecap="round"/>' },
+  ragouminier: { c: '#d4567a', d: '<circle cx="11.5" cy="16.4" r="4.6"/><path d="M11.5 11.8C11.5 7.6 13 4.4 16.4 2.9" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M13.2 8.6c1.8-2 4-2.2 5.4-1.5-1.3 1.8-3.3 2.3-5.4 1.5z"/>' },
+  prunier: { c: '#6b4a86', d: '<ellipse cx="12" cy="14" rx="6.4" ry="7"/><path d="M12 7.2V3.4" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M12 7.6c1.4-2 3.4-2.4 4.8-1.8-1 1.4-2.6 2-4.8 1.8z"/><path d="M12 7.6v13.2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".55"/>' },
+  abricotier: { c: '#e59026', d: '<circle cx="12" cy="14.2" r="6.8"/><path d="M12 7.6c0 4.6 0 9 0 13.4" fill="none" stroke="#fff" stroke-width="1.3" opacity=".55"/><path d="M12 7.4V4.2" fill="none" stroke-width="1.5" stroke-linecap="round"/><path d="M12.2 6.6c1.6-1.9 3.7-2 5-1.3-1.2 1.7-3 2.1-5 1.3z"/>' },
+  pecher: { c: '#e3806a', d: '<path d="M12 7.8c2-1.4 4.6-1.2 6.1.7 1.9 2.4 1.3 6.3-1.3 8.9-1.4 1.4-3.1 2.2-4.8 2.2s-3.4-.8-4.8-2.2c-2.6-2.6-3.2-6.5-1.3-8.9 1.5-1.9 4.1-2.1 6.1-.7z"/><path d="M12 7.8c-.9 3.8-.9 7.6 0 11.8" fill="none" stroke="#fff" stroke-width="1.3" opacity=".6"/><path d="M12 7.4V4.6" fill="none" stroke-width="1.5" stroke-linecap="round"/><path d="M12.2 6.2c1.5-1.8 3.5-1.9 4.8-1.2-1.2 1.6-2.9 2-4.8 1.2z"/>' },
+  amandier: { c: '#a8864f', d: '<path d="M12 3.2c3.4 2.6 5.4 6.6 5.4 10.4 0 4.2-2.4 7-5.4 7s-5.4-2.8-5.4-7c0-3.8 2-7.8 5.4-10.4z"/><path d="M12 5.6v13.6" fill="none" stroke="#fff" stroke-width="1.2" opacity=".6"/>' },
+  noyer: { c: '#8a6a3a', d: '<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5v15M12 8c-2.6 1-4 3-4 5s1.4 4 4 5M12 8c2.6 1 4 3 4 5s-1.4 4-4 5" fill="none" stroke="#fff" stroke-width="1.3" opacity=".75"/>' },
+  noisetier: { c: '#a3762f', d: '<path d="M12 9c3.4 0 5.8 2.4 5.8 5.6s-2.4 5.8-5.8 5.8-5.8-2.6-5.8-5.8S8.6 9 12 9z"/><path d="M12 9.4c-2.6 0-4.6-1-5.8-2.6 1.6-.9 3.3-.6 4.3.4-.6-1.8.1-3.6 1.5-4.6 1.4 1 2.1 2.8 1.5 4.6 1-1 2.7-1.3 4.3-.4C16.6 8.4 14.6 9.4 12 9.4z"/>' },
+  plaqueminier: { c: '#d97a1f', d: '<circle cx="12" cy="14.4" r="6.9"/><path d="M12 7.6V4.2" fill="none" stroke-width="1.6" stroke-linecap="round"/><path d="M12 8.2c-1.3-2.6-3.6-3.2-5.4-2.7 1 2 2.9 3 5.4 2.7zM12 8.2c1.3-2.6 3.6-3.2 5.4-2.7-1 2-2.9 3-5.4 2.7zM12 8.2c-2.3-1.2-3.3-3.2-3.1-5 2 .8 3.1 2.6 3.1 5zM12 8.2c2.3-1.2 3.3-3.2 3.1-5-2 .8-3.1 2.6-3.1 5z"/>' },
+  asiminier: { c: '#8fa83a', d: '<path d="M8.6 4.6c2.2 0 3.6 2.4 3.6 6.4s-1.4 8.4-3.6 8.4S5 15.4 5 11.2 6.4 4.6 8.6 4.6z"/><path d="M15.8 7c2 0 3.2 2.2 3.2 5.8s-1.2 7-3.2 7-3.2-3.2-3.2-6.8S13.8 7 15.8 7z" opacity=".78"/>' },
+  murier: { c: '#4a2b52', d: '<circle cx="12" cy="5.6" r="2.1"/><circle cx="9.8" cy="9.4" r="2.2"/><circle cx="14.2" cy="9.4" r="2.2"/><circle cx="12" cy="12.8" r="2.3"/><circle cx="9.9" cy="16.2" r="2.1"/><circle cx="14.1" cy="16.2" r="2.1"/><circle cx="12" cy="19.4" r="1.9"/>' },
+  framboisier: { c: '#c0395f', d: '<circle cx="8.6" cy="12.4" r="2.4"/><circle cx="12" cy="11.4" r="2.4"/><circle cx="15.4" cy="12.4" r="2.4"/><circle cx="10.3" cy="16" r="2.3"/><circle cx="13.7" cy="16" r="2.3"/><circle cx="12" cy="19.2" r="2"/><path d="M12 8.4c-1.8-1.6-4-1.8-5.6-1 1.2 1.8 3.2 2.4 5.6 1zM12 8.4c1.8-1.6 4-1.8 5.6-1-1.2 1.8-3.2 2.4-5.6 1z"/>' },
+  groseillier: { c: '#c81e2e', d: '<path d="M12 2.6c0 3 0 5 0 6.4" fill="none" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.4c-2 1.2-3.6 2.4-4.6 3.6M12 6.4c2 1.2 3.6 2.4 4.6 3.6" fill="none" stroke-width="1.2" stroke-linecap="round"/><circle cx="6.6" cy="13" r="3.1"/><circle cx="12" cy="15.2" r="3.3"/><circle cx="17.4" cy="13" r="3.1"/>' },
+  groseillier_maquereau: { c: '#9bb03a', d: '<ellipse cx="12" cy="14.4" rx="6.6" ry="6"/><path d="M8.4 9.6c-.8 3.4-.8 6.4 0 9.4M12 8.6c-.6 3.8-.6 7.6 0 11.6M15.6 9.6c.8 3.4.8 6.4 0 9.4" fill="none" stroke="#fff" stroke-width="1.1" opacity=".6"/><path d="M12 8.4V4.6" fill="none" stroke-width="1.5" stroke-linecap="round"/>' },
+  camerisier: { c: '#3f5fa8', d: '<path d="M9 7.4c1.4 0 2.4 1.2 2.4 3v7.2c0 1.8-1 3-2.4 3s-2.4-1.2-2.4-3V10.4c0-1.8 1-3 2.4-3z"/><path d="M15.6 5.2c1.4 0 2.4 1.2 2.4 3v7.4c0 1.8-1 3-2.4 3s-2.4-1.2-2.4-3V8.2c0-1.8 1-3 2.4-3z" opacity=".8"/>' },
+  fraisier: { c: '#e0304a', d: '<path d="M12 21c-3.4-1.6-5.8-4.8-5.8-8 0-1.8 2.4-3.2 5.8-3.2s5.8 1.4 5.8 3.2c0 3.2-2.4 6.4-5.8 8z"/><path d="M12 9.6c-2.4 0-4.4-.6-5.4-1.8 1.4-.8 3-.8 4.2-.2-.8-1.2-.8-2.8 0-4 .8 1.2 1.2 2.4 1.2 3.4 0-1 .4-2.2 1.2-3.4.8 1.2.8 2.8 0 4 1.2-.6 2.8-.6 4.2.2-1 1.2-3 1.8-5.4 1.8z"/><circle cx="9.6" cy="13.4" r=".85" fill="#fff" opacity=".75"/><circle cx="14.4" cy="13.4" r=".85" fill="#fff" opacity=".75"/><circle cx="12" cy="16.6" r=".85" fill="#fff" opacity=".75"/>' },
+  kiwi: { c: '#6a8f2f', d: '<circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="6.4" fill="#fff" opacity=".85"/><circle cx="12" cy="12" r="2" fill="#f2f0e4"/><path d="M12 6.2v2.4M12 15.4v2.4M6.2 12h2.4M15.4 12h2.4M7.9 7.9l1.7 1.7M14.4 14.4l1.7 1.7M16.1 7.9l-1.7 1.7M9.6 14.4l-1.7 1.7" fill="none" stroke="#2f4a16" stroke-width="1" opacity=".7"/>' },
+  vigne: { c: '#7a3b8f', d: '<circle cx="12" cy="7.5" r="2.5"/><circle cx="8.4" cy="12.3" r="2.5"/><circle cx="15.6" cy="12.3" r="2.5"/><circle cx="12" cy="13.2" r="2.5"/><circle cx="10.2" cy="17.6" r="2.4"/><circle cx="13.8" cy="17.6" r="2.4"/>' },
+  goji: { c: '#ef6a22', d: '<path d="M9.4 8.6c1.3 0 2.2 1.4 2.2 3.5v5.2c0 2.1-.9 3.5-2.2 3.5s-2.2-1.4-2.2-3.5v-5.2c0-2.1.9-3.5 2.2-3.5z"/><path d="M15.6 6.4c1.3 0 2.2 1.4 2.2 3.5v5.4c0 2.1-.9 3.5-2.2 3.5s-2.2-1.4-2.2-3.5V9.9c0-2.1.9-3.5 2.2-3.5z" opacity=".75"/><path d="M9.4 8.8V5.6M15.6 6.6V3.4" fill="none" stroke-width="1.2" stroke-linecap="round"/>' },
+  goumi: { c: '#b5523f', d: '<path d="M12 3.2v4.2" fill="none" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="12" cy="14.2" rx="5.2" ry="6.8"/><circle cx="10" cy="11.4" r=".8" fill="#fff" opacity=".7"/><circle cx="13.6" cy="13.6" r=".8" fill="#fff" opacity=".7"/><circle cx="11.2" cy="16.8" r=".8" fill="#fff" opacity=".7"/>' },
+  cornouiller: { c: '#a81426', d: '<ellipse cx="8.8" cy="14.8" rx="3.4" ry="5.4"/><ellipse cx="15.6" cy="15.8" rx="3" ry="4.8" opacity=".8"/><path d="M8.8 9.2C8.8 6 10 4 12.6 2.8M15.6 10.8c-.4-2.6-1.4-6.4-3-8" fill="none" stroke-width="1.4" stroke-linecap="round"/>' },
+  goyavier: { c: '#5f8a5e', d: '<ellipse cx="12" cy="12.6" rx="5.6" ry="8"/><path d="M12 20.4c-1.4-.8-2.2-1.8-2.6-3 1.8.6 3.4.6 5.2 0-.4 1.2-1.2 2.2-2.6 3z" fill="#fff" opacity=".55"/><path d="M9.6 6.4c.8-1.6 1.6-2.6 2.4-3 .8.4 1.6 1.4 2.4 3-1.6-.6-3.2-.6-4.8 0z" fill="#fff" opacity=".45"/>' },
+  poivrier: { c: '#a8442c', d: '<circle cx="7.6" cy="9.6" r="2.9"/><circle cx="15.8" cy="8.6" r="2.7"/><circle cx="11.6" cy="14.6" r="3.1"/><circle cx="17" cy="15.4" r="2.5"/><circle cx="7.6" cy="9.6" r="1.1" fill="#f2f0e4"/><circle cx="15.8" cy="8.6" r="1" fill="#f2f0e4"/><circle cx="11.6" cy="14.6" r="1.2" fill="#f2f0e4"/><circle cx="17" cy="15.4" r=".95" fill="#f2f0e4"/>' },
+  amelanchier: { c: '#5a4a8a', d: '<circle cx="8.4" cy="14.4" r="4.2"/><circle cx="15.8" cy="15.4" r="3.6" opacity=".82"/><path d="M8.4 10.2c-.6-.8-.6-1.6 0-2.2.6.6.6 1.4 0 2.2zM6.6 11c-.9-.2-1.5-.8-1.6-1.6.8 0 1.5.5 1.6 1.6zM10.2 11c.9-.2 1.5-.8 1.6-1.6-.8 0-1.5.5-1.6 1.6z"/><path d="M8.4 10.4V7M15.8 11.8V8.4" fill="none" stroke-width="1.3" stroke-linecap="round"/>' },
+  lavande: { c: '#8a6fb0', d: '<path d="M12 21v-7.6" fill="none" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="12" cy="4.4" rx="1.7" ry="2.2"/><ellipse cx="9.9" cy="7.6" rx="1.7" ry="2.1"/><ellipse cx="14.1" cy="7.6" rx="1.7" ry="2.1"/><ellipse cx="12" cy="8.6" rx="1.7" ry="2.2"/><ellipse cx="10.2" cy="12" rx="1.6" ry="2"/><ellipse cx="13.8" cy="12" rx="1.6" ry="2"/>' },
+};
+
+/* Teintes propres à certaines variétés : une Golden n'est pas une pomme rouge. */
+const TEINTES = {
+  'golden': '#c99618', 'granny smith': '#6fa63f', 'calville blanc': '#c2a62f',
+  'reinette grise': '#a98a5c', 'belle de boskoop': '#9c5a2c', 'william rouge': '#9e2232',
+  'royal gala': '#d1442f', 'querina': '#9aa82a',
+  'williams': '#b09c22', 'comice': '#b4a02e', 'beurre hardy': '#8a7a3c',
+  'quetsche': '#4a3368', 'mirabelle de nancy': '#cc9e1c',
+  'reine-claude doree': '#9aa83c', 'reine-claude d oullins': '#a8b23f',
+  'pecher de vigne': '#a8303c', 'sanguine': '#9c2733', 'benedicte': '#d98b7b',
+  'hana fuyu': '#e8912a', 'virginia meader': '#c4661a',
+  'lapins': '#7d1528', 'trompe geai': '#c09158', 'burlat': '#96203a',
+  'tomuri': '#7d9a4a', 'issai': '#8aa83c',
+};
+
+/* Le symbole d'une plante : son espèce donne le dessin, sa variété la teinte. */
+function symboleDe(p) {
+  const cle = typeof especeDe === 'function' ? especeDe(p) : null;
+  const s = cle && SYMBOLES[cle] ? SYMBOLES[cle] : null;
+  if (!s) return null;
+  let c = s.c;
+  if (typeof varieteCle === 'function' && p && (p.variete || p.nom)) {
+    const champs = [p.variete, p.nom].filter(Boolean).map(varieteCle);
+    for (const [k, teinte] of Object.entries(TEINTES)) {
+      const kk = varieteCle(k);
+      if (champs.some(ch => ch === kk || ch.includes(kk))) { c = teinte; break; }
+    }
+  }
+  return { c, d: s.d, espece: cle };
 }
 
 
