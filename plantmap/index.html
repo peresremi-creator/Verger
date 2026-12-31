@@ -1144,6 +1144,35 @@ ul.plan-l.sourd{opacity:.62}
 html, body { overflow-x: hidden; max-width: 100%; }
 #map, .leaflet-container { overflow: hidden; max-width: 100vw; contain: paint; }
 
+/* ---------- visionneuse photo ---------- */
+.visio{position:fixed;inset:0;z-index:1400;background:rgba(12,14,11,.94);
+  display:none;align-items:center;justify-content:center;padding:14px}
+.visio.on{display:flex}
+.visio img{max-width:100%;max-height:calc(100% - 96px);object-fit:contain;border-radius:8px}
+.visio-x{position:absolute;top:calc(var(--safe-t) + 10px);right:12px;width:40px;height:40px;
+  border-radius:12px;border:none;background:rgba(255,255,255,.14);color:#fff;display:grid;
+  place-items:center;padding:0;cursor:pointer}
+.visio-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:64px;border:none;
+  background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.visio-nav.prev{left:0;border-radius:0 12px 12px 0}
+.visio-nav.next{right:0;border-radius:12px 0 0 12px}
+.visio footer{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;
+  padding:14px 16px calc(var(--safe-b) + 14px);background:linear-gradient(transparent,rgba(0,0,0,.65) 40%)}
+.visio footer b{display:block;color:#fff;font-size:14.5px;font-weight:650;text-transform:capitalize}
+.visio footer small{display:block;color:rgba(255,255,255,.66);font-size:11.5px;margin-top:2px}
+.visio .btn-sm.danger{background:rgba(255,255,255,.14);color:#ff9d9d;border:none}
+body.visio-on{overflow:hidden}
+#photos figure img{cursor:zoom-in}
+
+/* ---------- onglets d'une feuille ---------- */
+.tabs{display:flex;gap:4px;padding:0 18px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.tabs button{flex:1;padding:9px 6px;border:none;background:none;cursor:pointer;
+  font-size:13.5px;font-weight:650;color:var(--ink3);border-bottom:2.5px solid transparent;
+  margin-bottom:-11px}
+.tabs button.on{color:var(--fruit);border-bottom-color:var(--fruit)}
+.sheet .body[hidden]{display:none}
+@media (min-width: 1000px){ .tabs{padding:0 20px 10px} }
+
 </style>
 </head>
 <body>
@@ -1259,25 +1288,19 @@ html, body { overflow-x: hidden; max-width: 100%; }
   <div class="grip"></div>
   <header>
     <h2>Entretien</h2>
-    <button class="btn-sm ghost" id="btnPlan">Calendrier</button>
     <button class="closebtn" data-close="sheetTasks" aria-label="Fermer"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
   </header>
+  <div class="tabs" id="tabsEntretien">
+    <button type="button" data-v="taches" class="on">À faire</button>
+    <button type="button" data-v="plan">Calendrier</button>
+  </div>
   <div class="body" id="tasksBody">
     <div class="empty">Chargement…</div>
   </div>
+  <div class="body" id="planBody" hidden></div>
 </section>
 
 <!-- ============ comment faire ============ -->
-<!-- ============ calendrier de travail ============ -->
-<section class="sheet" id="sheetPlan">
-  <div class="grip"></div>
-  <header>
-    <h2>Calendrier de travail</h2>
-    <button class="closebtn" data-close="sheetPlan"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
-  </header>
-  <div class="body" id="planBody"></div>
-</section>
-
 <section class="sheet" id="sheetHowto">
   <div class="grip"></div>
   <header>
@@ -2016,6 +2039,24 @@ async function deletePlant() {
 }
 
 /* ---------------------------- photos ---------------------------- */
+/* La date d'une photo. Les photos d'avant l'horodatage n'ont pas de champ
+   « prise », mais leur identifiant commence par l'instant de création en
+   base 36 : on la retrouve, en disant que c'est la date d'ajout. */
+function dateDePhoto(rec) {
+  if (rec.prise) return { t: rec.prise, sure: true };
+  const id = String(rec.id || '');
+  if (id.length > 6) {
+    const t = parseInt(id.slice(0, id.length - 6), 36);
+    if (t > 9e11 && t < Date.now() + 864e5) return { t, sure: false };
+  }
+  return null;
+}
+
+const dateCourte = t => new Date(t).toLocaleDateString('fr-FR',
+  { day: 'numeric', month: 'short', year: '2-digit' });
+const dateLongue = t => new Date(t).toLocaleDateString('fr-FR',
+  { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
 async function renderPhotos() {
   const box = $('#photos'); box.innerHTML = '';
   editPhotos = [];
@@ -2025,9 +2066,10 @@ async function renderPhotos() {
     const url = URL.createObjectURL(rec.blob); objectUrls.push(url);
     editPhotos.push({ id: pid, url });
     const fig = el('figure');
-    const quand = rec.prise ? new Date(rec.prise).toLocaleDateString('fr-FR',
-      { day: 'numeric', month: 'short', year: '2-digit' }) : '';
-    fig.innerHTML = `<img src="${url}" alt="">${quand ? `<time>${esc(quand)}</time>` : ''}` +
+    const d = dateDePhoto(rec);
+    editPhotos[editPhotos.length - 1].date = d;
+    const quand = d ? dateCourte(d.t) : '';
+    fig.innerHTML = `<img src="${url}" alt="" data-voir="${pid}">${quand ? `<time>${esc(quand)}</time>` : ''}` +
       `<button class="rm" data-rm="${pid}" aria-label="Retirer la photo">` +
       `<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="pointer-events:none">` +
       `<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>`;
@@ -2040,6 +2082,82 @@ async function renderPhotos() {
   add.setAttribute('aria-label', 'Ajouter une photo');
   add.onclick = () => $('#camInput').click();
   box.appendChild(add);
+}
+
+/* ---------------------------- visionneuse ----------------------------
+   Une photo de verger se regarde : on veut voir l'écorce, le bourgeon, la
+   plaie de taille. Les vignettes ne servent qu'à choisir. */
+let vueIndex = 0;
+
+function ouvrirVisionneuse(pid) {
+  const i = editPhotos.findIndex(x => x.id === pid);
+  if (i < 0) return;
+  vueIndex = i;
+  let d = document.getElementById('visionneuse');
+  if (!d) {
+    d = el('div', 'visio'); d.id = 'visionneuse';
+    d.innerHTML = `
+      <button class="visio-x" id="vClose" aria-label="Fermer">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></svg></button>
+      <button class="visio-nav prev" id="vPrev" aria-label="Photo précédente">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-width="2.2"/></svg></button>
+      <img id="vImg" alt="">
+      <button class="visio-nav next" id="vNext" aria-label="Photo suivante">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-width="2.2"/></svg></button>
+      <footer>
+        <div class="grow"><b id="vDate">—</b><small id="vRang"></small></div>
+        <button class="btn-sm ghost danger" id="vDel">Supprimer</button>
+      </footer>`;
+    document.body.appendChild(d);
+    $('#vClose').onclick = fermerVisionneuse;
+    $('#vPrev').onclick = () => montrerPhoto(vueIndex - 1);
+    $('#vNext').onclick = () => montrerPhoto(vueIndex + 1);
+    $('#vDel').onclick = supprimerPhotoVue;
+    d.onclick = e => { if (e.target === d) fermerVisionneuse(); };
+    document.addEventListener('keydown', toucheVisionneuse);
+  }
+  d.classList.add('on');
+  document.body.classList.add('visio-on');
+  montrerPhoto(i);
+}
+
+function toucheVisionneuse(e) {
+  const d = document.getElementById('visionneuse');
+  if (!d || !d.classList.contains('on')) return;
+  if (e.key === 'Escape') { fermerVisionneuse(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { montrerPhoto(vueIndex - 1); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { montrerPhoto(vueIndex + 1); e.preventDefault(); }
+}
+
+function montrerPhoto(i) {
+  if (!editPhotos.length) { fermerVisionneuse(); return; }
+  vueIndex = (i + editPhotos.length) % editPhotos.length;
+  const ph = editPhotos[vueIndex];
+  $('#vImg').src = ph.url;
+  const d = ph.date;
+  $('#vDate').textContent = d ? dateLongue(d.t) : 'Date inconnue';
+  $('#vRang').textContent = (d && !d.sure ? "date d'ajout à l'application · " : '')
+    + `photo ${vueIndex + 1} sur ${editPhotos.length}`;
+  const seule = editPhotos.length < 2;
+  $('#vPrev').style.visibility = seule ? 'hidden' : '';
+  $('#vNext').style.visibility = seule ? 'hidden' : '';
+}
+
+function fermerVisionneuse() {
+  document.getElementById('visionneuse')?.classList.remove('on');
+  document.body.classList.remove('visio-on');
+}
+
+async function supprimerPhotoVue() {
+  const ph = editPhotos[vueIndex];
+  if (!ph || !editing) return;
+  if (!await ask('Supprimer cette photo ?', 'Supprimer')) return;
+  editing.photos = (editing.photos || []).filter(x => x !== ph.id);
+  await DB.del('photos', ph.id).catch(() => {});
+  await renderPhotos();
+  if (!editPhotos.length) { fermerVisionneuse(); toast('Photo supprimée'); return; }
+  montrerPhoto(Math.min(vueIndex, editPhotos.length - 1));
+  toast('Photo supprimée');
 }
 
 function shrink(file, max = 1400, quality = .82) {
@@ -2489,7 +2607,7 @@ async function importVerger(d) {
     try {
       const blob = await (await fetch(ph.data)).blob();
       const pid = uid();
-      await DB.put('photos', { id: pid, blob });
+      await DB.put('photos', { id: pid, blob, prise: ph.prise || ph.date || Date.now() });
       (byPlant['verger-' + ph.plantId] ||= []).push(pid);
     } catch (e) { /* photo illisible : on continue */ }
   }
@@ -2578,6 +2696,18 @@ function renderLayerList() {
   }
 }
 
+/* L'entretien a deux vues : ce qui est à faire, et quand le faire.
+   Le calendrier doit se voir, pas se deviner. */
+function ouvrirEntretien(vue = 'taches') {
+  openSheet('sheetTasks');
+  document.querySelectorAll('#tabsEntretien button').forEach(b =>
+    b.classList.toggle('on', b.dataset.v === vue));
+  const plan = vue === 'plan';
+  $('#tasksBody').hidden = plan;
+  $('#planBody').hidden = !plan;
+  if (plan) renderPlanning(); else renderTaches();
+}
+
 /* ---------------------------- câblage ---------------------------- */
 function wire() {
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
@@ -2609,8 +2739,10 @@ function wire() {
   $('#q').oninput = e => { query = e.target.value; renderList(); drawMarkers(); };
 
   $('#btnWeather').onclick = () => { openSheet('sheetWeather'); loadWeather(); };
-  $('#btnTasks').onclick = () => { openSheet('sheetTasks'); renderTaches(); };
-  $('#btnPlan').onclick = () => { openSheet('sheetPlan'); renderPlanning(); };
+  $('#btnTasks').onclick = () => ouvrirEntretien('taches');
+  document.querySelectorAll('#tabsEntretien button').forEach(b => {
+    b.onclick = () => ouvrirEntretien(b.dataset.v);
+  });
   $('#btnLayers').onclick = () => { renderLayerList(); renderParcelles(); openSheet('sheetLayers'); };
   $('#btnMenu').onclick = () => { loadSettingsForm(); openSheet('sheetMenu'); };
 
@@ -2633,7 +2765,7 @@ function wire() {
     else if (k === 'l') { renderList(); openSheet('sheetList'); e.preventDefault(); }
     else if (k === 'e') { openSheet('sheetTasks'); renderTaches(); e.preventDefault(); }
     else if (k === 'm') { openSheet('sheetWeather'); loadWeather(); e.preventDefault(); }
-    else if (k === 'k') { openSheet('sheetPlan'); renderPlanning(); e.preventDefault(); }
+    else if (k === 'k') { ouvrirEntretien('plan'); e.preventDefault(); }
     else if (k === 'g') { $('#btnGps').click(); e.preventDefault(); }
     else if (k === 'c') { toggleCadastre(!settings.cadastre); e.preventDefault(); }
     // zoomIn/zoomOut tiennent compte d'une animation en cours : setZoom l'ignore
@@ -2655,6 +2787,8 @@ function wire() {
 
   $('#camInput').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(f); };
   $('#photos').onclick = e => {
+    const voir = e.target.closest('[data-voir]')?.dataset.voir;
+    if (voir) { ouvrirVisionneuse(voir); return; }
     const id = e.target.closest('[data-rm]')?.dataset.rm; if (!id || !editing) return;
     editing.photos = editing.photos.filter(x => x !== id);
     DB.del('photos', id).catch(() => {});
