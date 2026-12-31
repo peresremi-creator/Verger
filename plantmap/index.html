@@ -970,6 +970,11 @@ h4.fh.pou{color:var(--ink2)}
 
 /* ---------- fiche d'espèce ---------- */
 h4.fh.esp{color:var(--fruit)}
+h4.fh.var{color:var(--accent)}
+.esp.var{border-left:3px solid var(--accent);padding-left:11px}
+.q-var{margin-top:9px;display:flex;align-items:baseline;gap:7px}
+.q-var span{font-size:12.5px;font-weight:700;color:var(--accent)}
+.q-var p{margin:0;font-size:11.5px;color:var(--ink3)}
 .esp{background:var(--panel2);border-radius:15px;padding:13px 14px;margin-bottom:4px}
 .esp-l{margin-bottom:11px}
 .esp-l:last-child{margin-bottom:0}
@@ -1014,6 +1019,21 @@ h4.fh.esp{color:var(--fruit)}
 .q-actions .btn{margin:0;padding:12px}
 body.fiche #toast{bottom:calc(var(--safe-b) + 340px)}
 body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--safe-b) + 340px)}
+
+/* ---- ce que l'application déduit ---- */
+.auto{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:-4px 0 13px;
+  padding:9px 11px;background:var(--bg2);border-radius:9px;border:1px solid var(--line)}
+.auto .au-ok{font-size:13.5px;font-weight:700;color:var(--fruit)}
+.auto .au-no{font-size:13px;font-weight:600;color:var(--ink3)}
+.auto small{font-size:11px;color:var(--ink3)}
+.auto .in.mini{flex:1;min-width:150px;padding:7px 9px;font-size:13px}
+.seg{display:flex;gap:6px;margin-top:5px}
+.seg button{flex:1;padding:9px 4px;font-size:12.5px;font-weight:650;border-radius:9px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--fruit);border-color:var(--fruit);color:#fff}
+#photos figure{position:relative}
+#photos figure time{position:absolute;left:4px;bottom:4px;padding:2px 5px;border-radius:5px;
+  background:rgba(0,0,0,.6);color:#fff;font-size:9.5px;font-weight:650;letter-spacing:.2px}
 
 </style>
 </head>
@@ -1076,29 +1096,27 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
     <label class="f"><span>NOM USUEL *</span>
       <input class="in" id="fNom" placeholder="Pommier de la haie nord" autocomplete="off"></label>
     <div class="row">
-      <label class="f"><span>ESPÈCE</span>
-        <input class="in" id="fEspece" placeholder="Malus domestica" autocomplete="off"></label>
       <label class="f"><span>VARIÉTÉ</span>
-        <input class="in" id="fVariete" placeholder="Reinette grise" autocomplete="off"></label>
-    </div>
-    <div class="row">
+        <input class="in" id="fVariete" placeholder="Reine des Reinettes" autocomplete="off" list="dlVariete">
+        <datalist id="dlVariete"></datalist></label>
       <label class="f"><span>STRATE</span>
         <select class="in" id="fStrate"></select></label>
-      <label class="f"><span>ÉTAT</span>
-        <select class="in" id="fEtat">
-          <option value="vivant">Vivant</option>
-          <option value="jeune">Jeune plant</option>
-          <option value="souffre">Souffre</option>
-          <option value="mort">Mort</option>
-          <option value="prevu">Prévu (à planter)</option>
-        </select></label>
     </div>
+    <div class="auto" id="fEspeceAuto"></div>
     <div class="row">
       <label class="f"><span>DATE DE PLANTATION</span>
         <input class="in" id="fDate" type="date"></label>
       <label class="f"><span>HAUTEUR (m)</span>
         <input class="in" id="fHauteur" type="number" step="0.1" min="0" inputmode="decimal" placeholder="3"></label>
     </div>
+    <div class="auto" id="fStadeAuto"></div>
+    <div class="f"><span>SUIVI</span>
+      <div class="seg" id="fSante">
+        <button type="button" data-s="ok">Va bien</button>
+        <button type="button" data-s="souffre">Souffre</button>
+        <button type="button" data-s="mort">Mort</button>
+        <button type="button" data-s="prevu">À planter</button>
+      </div></div>
     <label class="f"><span>PROVENANCE / PÉPINIÈRE</span>
       <input class="in" id="fOrigine" placeholder="Pépinière locale" autocomplete="off"></label>
     <label class="f"><span>POLLINISATEUR / NOTES</span>
@@ -1602,12 +1620,101 @@ function commitPlacement(latlng) {
 }
 
 /* ---------------------------- fiche plante ---------------------------- */
+
+/* ---- Ce que l'application déduit, pour que la saisie reste courte ----
+   L'espèce se lit dans la variété ou dans le nom ; le stade se lit dans la
+   date de plantation. On ne demande que ce qui ne se déduit pas. */
+function santeDe(p) {
+  if (p.sante) return p.sante;
+  if (p.etat === 'mort' || p.etat === 'souffre' || p.etat === 'prevu') return p.etat;
+  return 'ok';
+}
+
+/* L'état stocké reste celui que lit tout le reste de l'application. */
+function etatDe(p) {
+  const s = santeDe(p);
+  if (s !== 'ok') return s;
+  const a = typeof ageAns === 'function' ? ageAns(p) : null;
+  return a != null && a < 4 ? 'jeune' : 'vivant';
+}
+
+/* La variété nomme son espèce ; sinon on la cherche dans le nom. */
+function especeResolue(p) {
+  const v = typeof varieteDe === 'function'
+    ? varieteDe({ variete: p.variete, nom: p.nom, espece: '' }) : null;
+  if (v) return v.esp;
+  return typeof especeDe === 'function' ? especeDe(p) : null;
+}
+
+/* Nom lisible de l'espèce, stocké tel quel : especeDe le reconnaît ensuite. */
+function nomEspece(cle) {
+  const e = typeof ESPECES === 'object' && cle ? ESPECES[cle] : null;
+  return e ? e.nom : '';
+}
+
+function majDeductions() {
+  const brut = { nom: $('#fNom').value.trim(), variete: $('#fVariete').value.trim(),
+                 espece: '', date: $('#fDate').value, sante: santeChoisie };
+  const cle = especeResolue(brut);
+  const box = $('#fEspeceAuto');
+  if (box) {
+    box.innerHTML = cle
+      ? `<span class="au-ok">${esc(nomEspece(cle) || cle)}</span>
+         <small>espèce déduite${brut.variete ? ' de la variété' : ' du nom'}</small>`
+      : `<span class="au-no">Espèce non reconnue</span>
+         <select class="in mini" id="fEspeceManuel"><option value="">Préciser l'espèce…</option>${
+           Object.entries(ESPECES).map(([k, e]) =>
+             `<option value="${k}"${especeManuelle === k ? ' selected' : ''}>${esc(e.nom)}</option>`).join('')}</select>`;
+    const sel = $('#fEspeceManuel');
+    if (sel) sel.onchange = () => { especeManuelle = sel.value; majStrateAuto(); majDeductions(); };
+  }
+  const st = $('#fStadeAuto');
+  if (st) {
+    const e = etatDe(brut);
+    const txt = { prevu: 'À planter', mort: 'Sujet mort', souffre: 'Sujet en souffrance',
+                  jeune: 'Jeune sujet, en formation', vivant: 'Sujet formé' }[e];
+    const a = typeof ageAns === 'function' ? ageAns(brut) : null;
+    st.innerHTML = `<span class="au-ok">${esc(txt)}</span><small>${
+      a != null ? `d'après la date de plantation (${Math.floor(a)} an${Math.floor(a) > 1 ? 's' : ''})`
+                : 'précisez la date de plantation pour le stade'}</small>`;
+  }
+}
+
+/* La strate découle de l'espèce, tant que l'utilisateur ne l'a pas changée. */
+function majStrateAuto() {
+  if (strateTouchee) return;
+  const cle = especeResolue({ nom: $('#fNom').value.trim(), variete: $('#fVariete').value.trim(), espece: '' });
+  const st = STRATE_ESPECE[cle];
+  if (st && [...$('#fStrate').options].some(o => o.value === st)) $('#fStrate').value = st;
+}
+
+function majSante() {
+  document.querySelectorAll('#fSante button').forEach(b =>
+    b.classList.toggle('on', b.dataset.s === santeChoisie));
+}
+
+/* La strate naturelle de chaque espèce, pour pré-remplir le champ. */
+const STRATE_ESPECE = {
+  noyer: 'canopee', chataignier: 'canopee',
+  pommier: 'arbre', poirier: 'arbre', nashi: 'arbre', cognassier: 'arbre', cerisier: 'arbre',
+  prunier: 'arbre', abricotier: 'arbre', pecher: 'arbre', plaqueminier: 'arbre',
+  asiminier: 'arbre', murier: 'arbre', amandier: 'arbre',
+  noisetier: 'arbuste', goumi: 'arbuste', cornouiller: 'arbuste', goyavier: 'arbuste',
+  poivrier: 'arbuste', ragouminier: 'arbuste', amelanchier: 'arbuste', goji: 'arbuste',
+  groseillier: 'petitfruit', groseillier_maquereau: 'petitfruit', framboisier: 'petitfruit',
+  camerisier: 'petitfruit',
+  kiwi: 'liane', vigne: 'liane',
+  fraisier: 'couvresol', lavande: 'herbacee',
+};
+
+let santeChoisie = 'ok', especeManuelle = '', strateTouchee = false;
+
 function fillStrateSelect() {
   $('#fStrate').innerHTML = STRATES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('');
 }
 
 function newPlant(lat, lng) {
-  editing = { id: uid(), nom: '', espece: '', variete: '', strate: 'arbre', etat: 'jeune',
+  editing = { id: uid(), nom: '', espece: '', variete: '', strate: 'arbre', etat: 'jeune', sante: 'ok',
     date: '', hauteur: '', origine: '', notes: '', photos: [], lat, lng,
     gpsAcc: lastFix ? lastFix.acc : null, gpsN: lastFix ? lastFix.n : null, createdAt: Date.now() };
   lastFix = null;
@@ -1634,14 +1741,19 @@ function highlight(id) {
 
 function loadForm(p, isNew) {
   $('#plantTitle').textContent = isNew ? 'Nouvelle plante' : (p.nom || 'Fiche');
-  $('#fNom').value = p.nom || ''; $('#fEspece').value = p.espece || '';
+  $('#fNom').value = p.nom || '';
   $('#fVariete').value = p.variete || ''; $('#fStrate').value = p.strate || 'arbre';
-  $('#fEtat').value = p.etat || 'jeune'; $('#fDate').value = p.date || '';
+  $('#fDate').value = p.date || '';
+  santeChoisie = santeDe(p); especeManuelle = ''; strateTouchee = !isNew;
+  majSante();
   $('#fHauteur').value = p.hauteur || ''; $('#fOrigine').value = p.origine || '';
   $('#fNotes').value = p.notes || '';
   $('#btnDelete').style.display = isNew ? 'none' : 'block';
   const esp = $('#plantEspece');
-  if (esp) esp.innerHTML = isNew ? '' : (typeof blocEspece === 'function' ? blocEspece(p) : '');
+  if (esp) esp.innerHTML = isNew ? '' : ((typeof blocVariete === 'function' ? blocVariete(p) : '')
+    + (typeof blocEspece === 'function' ? blocEspece(p) : ''));
+  if (typeof suggererVarietes === 'function') suggererVarietes();
+  majDeductions();
   updateCoordsLabel();
   renderPhotos();
 }
@@ -1657,9 +1769,12 @@ function updateCoordsLabel() {
 
 function readForm() {
   const p = editing;
-  p.nom = $('#fNom').value.trim(); p.espece = $('#fEspece').value.trim();
+  p.nom = $('#fNom').value.trim();
   p.variete = $('#fVariete').value.trim(); p.strate = $('#fStrate').value;
-  p.etat = $('#fEtat').value; p.date = $('#fDate').value;
+  p.date = $('#fDate').value; p.sante = santeChoisie;
+  const cle = especeManuelle || especeResolue(p);
+  p.espece = nomEspece(cle) || p.espece || '';
+  p.etat = etatDe(p);                      // déduit : santé déclarée, puis âge
   p.hauteur = $('#fHauteur').value; p.origine = $('#fOrigine').value.trim();
   p.notes = $('#fNotes').value.trim(); p.updatedAt = Date.now();
   if (p.gpsAcc === undefined) p.gpsAcc = null;
@@ -1699,7 +1814,10 @@ async function renderPhotos() {
     const url = URL.createObjectURL(rec.blob); objectUrls.push(url);
     editPhotos.push({ id: pid, url });
     const fig = el('figure');
-    fig.innerHTML = `<img src="${url}" alt=""><button class="rm" data-rm="${pid}" aria-label="Retirer la photo">` +
+    const quand = rec.prise ? new Date(rec.prise).toLocaleDateString('fr-FR',
+      { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+    fig.innerHTML = `<img src="${url}" alt="">${quand ? `<time>${esc(quand)}</time>` : ''}` +
+      `<button class="rm" data-rm="${pid}" aria-label="Retirer la photo">` +
       `<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="pointer-events:none">` +
       `<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>`;
     box.appendChild(fig);
@@ -1735,7 +1853,9 @@ async function addPhotos(files) {
     try {
       const blob = await shrink(f);
       const id = uid();
-      await DB.put('photos', { id, blob });
+      // horodatage : date de la prise si le fichier la porte, sinon maintenant
+      const t = f.lastModified && f.lastModified > 864e5 ? f.lastModified : Date.now();
+      await DB.put('photos', { id, blob, prise: t });
       editing.photos = editing.photos || []; editing.photos.push(id);
     } catch (e) { toast('Photo illisible'); }
   }
@@ -2253,6 +2373,14 @@ function wire() {
   $('#placeCancel').onclick = () => { endPlacement(); if (editing) openSheet('sheetPlant'); };
 
   $('#btnSave').onclick = savePlant;
+  // la saisie se réduit à ce qui ne se déduit pas : on recalcule à chaque frappe
+  $('#fNom').oninput = () => { suggererVarietes(); majStrateAuto(); majDeductions(); };
+  $('#fVariete').oninput = () => { suggererVarietes(); majStrateAuto(); majDeductions(); };
+  $('#fDate').oninput = majDeductions;
+  $('#fStrate').onchange = () => { strateTouchee = true; };
+  document.querySelectorAll('#fSante button').forEach(b => {
+    b.onclick = () => { santeChoisie = b.dataset.s; majSante(); majDeductions(); };
+  });
   $('#btnDelete').onclick = deletePlant;
 
   $('#btnList').onclick = () => { renderList(); openSheet('sheetList'); };
@@ -2432,7 +2560,10 @@ async function ficheRapide(id) {
   const meta = [p.variete || p.espece, strateLabel(p.strate)].filter(Boolean).join(' · ');
   const etat = { mort: 'Mort', souffre: 'Souffre', prevu: 'À planter' }[p.etat];
   const age = ageTexte(p);
-  const pollen = e && e.pollen ? e.pollen.split(/(?<=\.)\s/)[0] : null;
+  const v = typeof varieteDe === 'function' ? varieteDe(p) : null;
+  // La pollinisation se joue au niveau du cultivar : la variété prime sur l'espèce.
+  const src = v && v.pollen ? v.pollen : (e && e.pollen ? e.pollen : null);
+  const pollen = src ? src.split(/(?<=\.)\s/)[0] : null;
 
   const tache = t ? `<button class="q-tache ${t.an.niveau}" data-tache="${esc(t.cle)}">
       <span class="q-prio">${esc(t.an.etiquette)}</span>
@@ -2453,6 +2584,7 @@ async function ficheRapide(id) {
     </div>
     ${age ? `<div class="q-age">${esc(age)}</div>` : ''}
     ${tache}
+    ${v ? `<div class="q-var"><span>${esc(v.nom)}</span><p>${esc(v.recolte)}</p></div>` : ''}
     ${pollen ? `<div class="q-pollen"><span>POLLINISATION</span><p>${esc(pollen)}</p></div>` : ''}
     <div class="q-actions">
       <button class="btn" id="qFiche">Fiche complète</button>
@@ -3128,6 +3260,7 @@ function ouvrirFiche(cle) {
     ${t.iv.pourquoi ? `<h4 class="fh pou">Pourquoi</h4><p class="fpourquoi">${esc(t.iv.pourquoi)}</p>` : ''}
     <p class="fintro">${esc(t.iv.c)}</p>
     ${f && f.special ? `<p class="fspecial">${esc(f.special)}</p>` : ''}
+    ${typeof blocVariete === 'function' ? blocVariete(p) : ''}
     ${blocEspece(p)}
     ${f ? liste("Points d'attention", f.att, 'att') : ''}
     ${f ? liste('Le geste', f.gestes, 'ges') : ''}
@@ -3411,7 +3544,8 @@ const TECHNIQUES = {
 };
 
 function fiche(t) {
-  const base = TECHNIQUES[`${t.fam}/${t.iv.id}`];
+  // plantation, paillage et protections sont communs : repli sur la fiche commune
+  const base = TECHNIQUES[`${t.fam}/${t.iv.id}`] || TECHNIQUES[`commun/${t.iv.id}`];
   if (!base) return null;
   const sp = base.especes && base.especes[fruitDe(t.plante)];
   return { ...base, special: sp || null };
@@ -4008,6 +4142,279 @@ function especeDe(p) {
   const t = sansAccent(`${p.nom} ${p.espece} ${p.variete}`);
   for (const [k, re] of ESPECE_RULES) if (re.test(t)) return k;
   return null;
+}
+
+
+/* ======================= Variétés =======================
+   L'espèce dit comment tailler ; la variété dit si l'arbre donnera des
+   fruits. La pollinisation est la première cause de verger improductif,
+   et elle se joue au niveau du cultivar, pas de l'espèce.            */
+const VARIETES = {
+  // ---------------- pommiers ----------------
+  'golden': { esp: 'pommier', nom: 'Golden Delicious', recolte: 'Octobre', garde: "Jusqu'en mars",
+    pollen: "Partiellement autofertile, mais nettement plus productive avec un partenaire : Reine des Reinettes, Granny Smith, Idared, Elstar. Deux Golden entre eux ne se pollinisent pas.",
+    note: "Valeur sûre, très productive. Peu rustique au froid tardif, elle manque de couleur en altitude sans écarts de température.",
+    sensible: "Tavelure et oïdium en année humide." },
+  'reine des reinettes': { esp: 'pommier', nom: 'Reine des Reinettes', recolte: 'Septembre-octobre', garde: 'Tout l\'hiver',
+    pollen: "Diploïde partiellement autofertile, et l'une des meilleures pollinisatrices du verger : sa floraison longue et étalée en mi-saison la rend compatible avec presque tout. Un verger de Reine des Reinettes seules produit pourtant peu.",
+    note: "Chair fine et parfumée, acidulée. Excellente à croquer et en tarte.",
+    sensible: "Tavelure, et chancre sur plaies mal faites." },
+  'calville rouge': { esp: 'pommier', nom: 'Calville rouge d\'hiver', recolte: 'Octobre', garde: "Jusqu'au printemps",
+    pollen: "Attention : les Calville sont triploïdes. Leur pollen ne féconde personne, et il leur faut DEUX autres variétés diploïdes qui se pollinisent entre elles — par exemple Reine des Reinettes et Golden.",
+    note: "Variété ancienne, chair parfumée, excellente cuite.",
+    sensible: "Tavelure." },
+  'calville blanc': { esp: 'pommier', nom: 'Calville blanc d\'hiver', recolte: 'Octobre', garde: "Jusqu'au printemps",
+    pollen: "Triploïde : son pollen ne féconde pas. Prévoir deux autres pommiers diploïdes qui se pollinisent mutuellement.",
+    note: "La pomme des tartes et du Calvados, très parfumée, riche en vitamine C.",
+    sensible: "Tavelure." },
+  'william rouge': { esp: 'pommier', nom: 'William\'s rouge (Starking)', recolte: 'Septembre-octobre', garde: 'Quelques mois',
+    pollen: "Autostérile : Golden, Reine des Reinettes ou Granny Smith en pollinisateur.",
+    note: "Pomme rouge sombre, chair douce et peu acide.",
+    sensible: "Tavelure, et sensible aux coups de soleil sur fruits exposés." },
+  'royal gala': { esp: 'pommier', nom: 'Royal Gala', recolte: 'Mi-septembre', garde: '2 à 3 mois',
+    pollen: "Autostérile, et c'est souvent la cause d'un Gala qui ne fructifie pas : il lui faut Golden, Idared ou Granny Smith à floraison concordante, à moins de 50 m.",
+    note: "Pomme sucrée, croquante, très appréciée crue. Mise à fruit rapide.",
+    sensible: "Tavelure, feu bactérien." },
+  'granny smith': { esp: 'pommier', nom: 'Granny Smith', recolte: 'Octobre-novembre', garde: "Jusqu'au printemps",
+    pollen: "Partiellement autofertile, excellente pollinisatrice des autres pommiers.",
+    note: "Acidulée, ferme. Exige une arrière-saison longue : en altitude elle mûrit mal.",
+    sensible: "Oïdium." },
+  'melrose': { esp: 'pommier', nom: 'Melrose', recolte: 'Octobre', garde: "Jusqu'en mars",
+    pollen: "Autostérile : Golden, Reine des Reinettes, Idared.",
+    note: "Rustique et régulière, bonne en altitude. Chair ferme, équilibrée.", sensible: "Tavelure modérée." },
+  'reinette grise': { esp: 'pommier', nom: 'Reinette grise du Canada', recolte: 'Octobre', garde: "Jusqu'en avril",
+    pollen: "Triploïde : pollen stérile, il lui faut deux autres variétés.",
+    note: "Peau rugueuse, chair acidulée très parfumée. Variété de montagne, très rustique.",
+    sensible: "Peu sensible, variété robuste." },
+  'belle de boskoop': { esp: 'pommier', nom: 'Belle de Boskoop', recolte: 'Octobre', garde: "Jusqu'en avril",
+    pollen: "Triploïde : deux pollinisateurs diploïdes nécessaires, Reine des Reinettes et Cox par exemple.",
+    note: "Grosse pomme acidulée, la reine de la tarte. Très rustique, vigoureuse.",
+    sensible: "Assez rustique face à la tavelure." },
+  'cox': { esp: 'pommier', nom: 'Cox\'s Orange Pippin', recolte: 'Septembre-octobre', garde: '3 à 4 mois',
+    pollen: "Partiellement autofertile, bonne pollinisatrice.",
+    note: "L'une des pommes les plus aromatiques. Exigeante : elle demande un sol frais et souffre en terrain sec.",
+    sensible: "Tavelure, oïdium, chancre." },
+  'querina': { esp: 'pommier', nom: 'Querina Florina', recolte: 'Octobre', garde: 'Jusqu\'en février',
+    pollen: "Autostérile : Golden, Reine des Reinettes.",
+    note: "Sélection résistante à la tavelure : un bon choix en conduite sans traitement.",
+    sensible: "Résistante à la tavelure, c'est son intérêt principal." },
+
+  // ---------------- poiriers ----------------
+  'conference': { esp: 'poirier', nom: 'Conférence', recolte: 'Fin septembre-octobre', garde: '2 à 3 mois',
+    pollen: "La plus fiable : autofertile, ou partiellement selon les sources, et excellente pollinisatrice des autres poiriers. La récolte reste nettement meilleure avec un partenaire — Williams, Beurré Hardy, Doyenné du Comice.",
+    note: "Floraison tardive, ce qui la protège des gelées de printemps : un atout en altitude. Fruit allongé en col de cygne.",
+    sensible: "Peu sensible, variété robuste." },
+  'williams': { esp: 'poirier', nom: 'Williams', recolte: 'Août-septembre', garde: 'Courte, 2 à 3 semaines',
+    pollen: "Partiellement autofertile et même partiellement parthénocarpique, mais nettement plus productive avec Beurré Hardy, à défaut Conférence ou Doyenné du Comice. Attention : elle ne pollinise pas la Louise Bonne.",
+    note: "La poire la plus cultivée au monde, très parfumée. Mise à fruit rapide, dès le bois d'un an.",
+    sensible: "Tavelure, feu bactérien." },
+  'alexandrine': { esp: 'poirier', nom: 'Alexandrine Douillard', recolte: 'Octobre', garde: '1 à 2 mois',
+    pollen: "Autostérile : Conférence, Williams ou Doyenné du Comice.",
+    note: "Grosse poire fondante et juteuse, variété ancienne vigoureuse.",
+    sensible: "Tavelure modérée." },
+  'beurre hardy': { esp: 'poirier', nom: 'Beurré Hardy', recolte: 'Septembre', garde: '1 mois',
+    pollen: "Autostérile : Conférence ou Louise Bonne. C'est le meilleur partenaire de la Williams.",
+    note: "Chair fondante au goût de rose. Vigoureux, rustique, tolère les sols lourds.",
+    sensible: "Bonne tenue à la tavelure." },
+  'louise bonne': { esp: 'poirier', nom: 'Louise Bonne d\'Avranches', recolte: 'Fin août-septembre', garde: '3 semaines',
+    pollen: "Non autofertile. Beurré Hardy ou Conférence — surtout pas la Williams, qui lui est incompatible.",
+    note: "Poire fine et sucrée, arbre fertile et régulier.", sensible: "Tavelure." },
+  'comice': { esp: 'poirier', nom: 'Doyenné du Comice', recolte: 'Octobre-novembre', garde: '2 mois',
+    pollen: "Autostérile, floraison tardive : Conférence, Williams ou Beurré Hardy.",
+    note: "Considérée comme la meilleure poire de table. Exigeante en chaleur, difficile au-dessus de 500 m.",
+    sensible: "Tavelure, sensible au vent." },
+  'hayatama': { esp: 'nashi', nom: 'Hayatama', recolte: 'Septembre', garde: '1 à 2 mois au frais',
+    pollen: "Autostérile : un second nashi, ou un poirier européen à floraison concordante.",
+    note: "Nashi à peau bronze, croquant et très juteux, à croquer ferme. Mise à fruit rapide, charge vite excessive.",
+    sensible: "Tavelure, feu bactérien. Éclaircir sévèrement." },
+
+  // ---------------- pruniers ----------------
+  'reine-claude doree': { esp: 'prunier', nom: 'Reine-Claude dorée', recolte: 'Août', garde: 'Quelques jours',
+    pollen: "Autostérile : il lui faut une Reine-Claude d'Oullins, une Mirabelle de Nancy ou une Quetsche d'Alsace à proximité. C'est la cause classique d'une Reine-Claude qui fleurit sans fructifier.",
+    note: "La prune la plus fine, chair sucrée et parfumée. Floraison précoce, sensible au gel de printemps en altitude.",
+    sensible: "Monilia, sharka." },
+  'reine-claude d oullins': { esp: 'prunier', nom: 'Reine-Claude d\'Oullins', recolte: 'Fin juillet-août', garde: 'Quelques jours',
+    pollen: "Autofertile, et excellente pollinisatrice des autres Reines-Claudes : c'est le partenaire naturel de la Reine-Claude dorée.",
+    note: "Gros fruit doré, sucré, un peu moins parfumé que la dorée mais bien plus fiable.",
+    sensible: "Monilia." },
+  'mirabelle de nancy': { esp: 'prunier', nom: 'Mirabelle de Nancy', recolte: 'Août-septembre', garde: 'Quelques jours',
+    pollen: "Autofertile. Bonne pollinisatrice des Reines-Claudes.",
+    note: "Petit fruit doré très sucré, idéal en tarte et en eau-de-vie. Rustique, supporte bien l'altitude.",
+    sensible: "Monilia en année humide." },
+  'quetsche': { esp: 'prunier', nom: 'Quetsche d\'Alsace', recolte: 'Septembre', garde: 'Une semaine',
+    pollen: "Autofertile : un seul sujet produit. Bonne pollinisatrice des Reines-Claudes, qui en ont besoin.",
+    note: "Fruit allongé violet, chair ferme qui se détache du noyau : la prune des tartes et des pruneaux. Très rustique, bien adaptée en altitude.",
+    sensible: "Sharka, monilia." },
+
+  // ---------------- cerisiers ----------------
+  'lapins': { esp: 'cerisier', nom: 'Lapins', recolte: 'Début juillet', garde: 'Quelques jours',
+    pollen: "Autofertile, exception bienvenue chez les bigarreaux, et bonne pollinisatrice de ses voisins. Un seul sujet suffit.",
+    note: "Gros bigarreau rouge sombre, ferme et sucré. Tardif, il échappe souvent aux gelées.",
+    sensible: "Éclatement des fruits par pluie à maturité, mouche de la cerise." },
+  'summit': { esp: 'cerisier', nom: 'Summit', recolte: 'Fin juin', garde: 'Quelques jours',
+    pollen: "Autostérile : Lapins, Burlat ou Van à floraison concordante.",
+    note: "Très gros fruit en cœur, chair juteuse et sucrée, peu colorée.",
+    sensible: "Éclatement par pluie, monilia." },
+  'burlat': { esp: 'cerisier', nom: 'Burlat', recolte: 'Début juin', garde: 'Quelques jours',
+    pollen: "Autostérile : Van, Summit ou Lapins à floraison concordante, à moins de 50 m. Son pollen convient mal à beaucoup de bigarreaux : vérifier la compatibilité, pas seulement la date de floraison.",
+    note: "La cerise précoce par excellence. Floraison précoce, exposée au gel en altitude.",
+    sensible: "Éclatement, monilia." },
+  'trompe geai': { esp: 'cerisier', nom: 'Bigarreau blanc Trompe Geai', recolte: 'Juin-juillet', garde: 'Quelques jours',
+    pollen: "Autostérile : un autre bigarreau à floraison concordante.",
+    note: "Variété ancienne à fruit jaune rosé, peu repérée par les oiseaux — d'où son nom. Chair ferme et sucrée.",
+    sensible: "Éclatement par pluie." },
+
+  // ---------------- abricotiers, pêchers, amandiers ----------------
+  'bergeron': { esp: 'abricotier', nom: 'Bergeron', recolte: 'Fin juillet-août', garde: 'Quelques jours',
+    pollen: "Autofertile : un seul sujet produit, sans partenaire. Ce qui limite la récolte n'est pas la pollinisation mais le gel sur fleurs.",
+    note: "La variété de référence en Rhône-Alpes, chair ferme et acidulée, excellente cuite. Floraison tardive pour un abricotier, ce qui aide en altitude — mais le gel reste le premier risque.",
+    sensible: "Monilia sur fleurs, apoplexie, gommose." },
+  'polonais': { esp: 'abricotier', nom: 'Polonais (Orangé de Provence)', recolte: 'Juillet', garde: 'Quelques jours',
+    pollen: "Autofertile : un sujet isolé donne. Le risque est le gel de floraison, pas le manque de pollen.",
+    note: "Abricot orange classique, parfumé. Floraison précoce : à réserver aux situations abritées.",
+    sensible: "Monilia, gel de printemps." },
+  'benedicte': { esp: 'pecher', nom: 'Bénédicte', recolte: 'Août', garde: 'Quelques jours',
+    pollen: "Autofertile, comme tous les pêchers : un seul arbre suffit. Les abeilles travaillent tôt, dès 10 °C, ce qui suffit à sa floraison précoce.",
+    note: "Pêche blanche sélectionnée pour sa tolérance à la cloque : un des meilleurs choix en conduite sans traitement. Le traitement cuprique d'automne reste conseillé.",
+    sensible: "Tolérante à la cloque, pas immunisée." },
+  'pecher de vigne': { esp: 'pecher', nom: 'Pêcher de vigne', recolte: 'Septembre', garde: 'Quelques jours',
+    pollen: "Autofertile. Souvent franc de pied, il se ressème fidèlement par noyau.",
+    note: "Chair sanguine, acidulée, très parfumée, idéale cuite. Rustique et tardive, elle convient en altitude.",
+    sensible: "Cloque, comme tous les pêchers, mais la variété est vigoureuse." },
+  'sanguine': { esp: 'pecher', nom: 'Sanguine de Savoie', recolte: 'Septembre-octobre', garde: 'Quelques jours',
+    pollen: "Autofertile. Sa floraison tardive échappe souvent aux gelées qui emportent les pêchers précoces.",
+    note: "Très tardive, chair rouge sang. Variété de montagne, rustique, souvent franche de pied.",
+    sensible: "Cloque." },
+  'lauranne': { esp: 'amandier', nom: 'Lauranne', recolte: 'Septembre', garde: 'Un an, sèche',
+    pollen: "Autofertile, rare chez l'amandier, ce qui en fait le choix du jardin isolé.",
+    note: "Floraison tardive pour l'espèce, mais encore trop précoce au-dessus de 500 m : le gel emporte souvent la récolte.",
+    sensible: "Cloque, moniliose." },
+
+  // ---------------- kakis ----------------
+  'nikita s gift': { esp: 'plaqueminier', nom: "Nikita's Gift", recolte: 'Octobre-novembre', garde: 'Blettit à l\'intérieur',
+    pollen: "Produit sans pollinisateur, par parthénocarpie. Un second plaqueminier améliore la nouaison.",
+    note: "Hybride Diospyros virginiana × kaki : rustique jusqu'à −25 °C environ, le meilleur compromis goût-rusticité pour un verger d'altitude. Fruit astringent, à consommer blet.",
+    sensible: "Très peu de maladies ; bois cassant sous la charge." },
+  'virginia meader': { esp: 'plaqueminier', nom: 'Virginia Meader', recolte: 'Octobre', garde: 'Blettit vite',
+    pollen: "Femelle parthénocarpique : fructifie seule, sans pépins.",
+    note: "Diospyros virginiana pur, extrêmement rustique, jusqu'à −30 °C. Petits fruits très sucrés une fois blets.",
+    sensible: "Aucune sensibilité notable." },
+  'russian beauty': { esp: 'plaqueminier', nom: 'Russian Beauty', recolte: 'Octobre', garde: 'Blettit à l\'intérieur',
+    pollen: "Fructifie seule, par parthénocarpie : les fruits se forment sans pollinisation et sans pépins. Un second plaqueminier augmente la charge.",
+    note: "Hybride rustique, port compact, mise à fruit rapide. Fruit astringent jusqu'au blettissement.",
+    sensible: "Peu de maladies." },
+  'hana fuyu': { esp: 'plaqueminier', nom: 'Hana Fuyu', recolte: 'Novembre', garde: 'Se croque ferme',
+    pollen: "Autofertile : un seul sujet produit. Sans pollinisation les fruits sont sans pépins, ce qui ne nuit ni au goût ni à la taille.",
+    note: "Kaki NON astringent : il se croque ferme, comme une pomme, dès la récolte. Moins rustique que les hybrides, autour de −15 °C : à abriter en altitude.",
+    sensible: "Gel hivernal sur jeune bois." },
+
+  // ---------------- cognassiers, mûriers, asiminiers ----------------
+  'champion': { esp: 'cognassier', nom: 'Champion', recolte: 'Octobre', garde: '2 mois',
+    pollen: "Autofertile : un seul coignassier suffit. Il sert aussi de pollinisateur aux autres cognassiers et de porte-greffe aux poiriers.",
+    note: "Gros coing jaune peu duveteux, très parfumé, productif et régulier. Entre vite en production.",
+    sensible: "Entomosporiose, feu bactérien." },
+  'vranja': { esp: 'cognassier', nom: 'Vranja', recolte: 'Octobre', garde: '2 mois',
+    pollen: "Autofertile : un sujet isolé donne pleinement. Floraison tardive, après les gelées, ce qui en fait une valeur sûre en altitude.",
+    note: "Le coing le plus parfumé, très gros fruit piriforme. Un seul arbre parfume toute une pièce.",
+    sensible: "Entomosporiose." },
+  'summer delight': { esp: 'asiminier', nom: 'Summer Delight', recolte: 'Septembre', garde: '3 à 5 jours',
+    pollen: "AUTOSTÉRILE : il faut impérativement une seconde variété d'asiminier à proximité, Prima 1216 ou Sunflower par exemple. Un sujet isolé fleurit chaque année sans jamais fructifier.",
+    note: "Chair jaune crémeuse, goût de banane-mangue. Ombrage obligatoire les deux premières années.",
+    sensible: "Aucun ravageur notable ; craint la sécheresse en surface." },
+  'sunflower': { esp: 'asiminier', nom: 'Sunflower', recolte: 'Septembre-octobre', garde: '3 à 5 jours',
+    pollen: "Partiellement autofertile, mais bien meilleure à deux. Bon pollinisateur des autres asiminiers.",
+    note: "Gros fruit à chair jaune, peu de graines. Parmi les plus fiables sous climat frais.",
+    sensible: "Craint le sec en surface." },
+
+  // ---------------- kiwis ----------------
+  'hayward': { esp: 'kiwi', nom: 'Hayward', recolte: 'Fin octobre-novembre', garde: 'Plusieurs mois au frais',
+    pollen: "Pied FEMELLE : sans un pied mâle (Tomuri ou Matua) à moins de 50 m, aucun fruit. Compter un mâle pour quatre à six femelles.",
+    note: "Le kiwi commercial, gros fruit. Première récolte trois à cinq ans après plantation.",
+    sensible: "Gel de printemps sur jeunes pousses, PSA sur plantations récentes." },
+  'tomuri': { esp: 'kiwi', nom: 'Tomuri', recolte: 'Ne fructifie pas', garde: '—',
+    pollen: "Pied MÂLE, à floraison tardive : c'est le pollinisateur de Hayward. Il ne donnera jamais de fruit, c'est normal.",
+    note: "À tailler peu, et après la floraison seulement : on ne supprime pas la source de pollen.",
+    sensible: "Robuste." },
+  'solissimo': { esp: 'kiwi', nom: 'Solissimo (Jenny)', recolte: 'Octobre-novembre', garde: 'Quelques mois',
+    pollen: "Autofertile, le seul cas chez le kiwi. Production nettement meilleure avec un mâle malgré tout.",
+    note: "Fruits plus petits que Hayward. Le choix du petit jardin où un seul pied est possible.",
+    sensible: "Gel de printemps." },
+  'issai': { esp: 'kiwi', nom: 'Issaï (kiwaï)', recolte: 'Septembre', garde: 'Quelques semaines',
+    pollen: "Autofertile. Actinidia arguta : fruits à peau lisse, qui se croquent entiers.",
+    note: "Beaucoup plus rustique que le kiwi classique, jusqu'à −25 °C : adapté à l'altitude.",
+    sensible: "Gel de printemps sur débourrement précoce." },
+
+  // ---------------- petits fruits ----------------
+  'mammoth': { esp: 'goyavier', nom: 'Mammoth', recolte: 'Octobre-novembre', garde: 'Une semaine',
+    pollen: "Autostérile : Mammoth et Gemini se pollinisent mutuellement, d'où l'intérêt de les avoir plantés ensemble.",
+    note: "Gros fruit parfumé. Persistant, il garde le jardin habité en hiver.",
+    sensible: "Craint les froids secs et venteux sous −10 °C." },
+  'gemini': { esp: 'goyavier', nom: 'Gemini', recolte: 'Octobre', garde: 'Une semaine',
+    pollen: "Autostérile : partenaire naturel de Mammoth.",
+    note: "Fruit plus petit mais très aromatique, mise à fruit rapide.",
+    sensible: "Froids secs et venteux." },
+  'snovit': { esp: 'ragouminier', nom: 'Snovit', recolte: 'Fin juin', garde: 'Quelques jours',
+    pollen: "Autostérile : un second ragouminier, un cerisier ne convient pas.",
+    note: "Petites cerises claires, très précoces. Arbuste compact, extrêmement rustique.",
+    sensible: "Monilia." },
+  'fernor': { esp: 'noyer', nom: 'Fernor', recolte: 'Octobre', garde: 'Un an, sèche',
+    pollen: "Débourrement tardif, ce qui le protège du gel et de l'anthracnose. Pollinisé par Franquette ou Meylannaise ; bon pollinisateur lui-même.",
+    note: "Variété moderne à fort rendement, fruit allongé à cerneau clair. Mise à fruit rapide, dès quatre à cinq ans.",
+    sensible: "Peu sensible à l'anthracnose grâce à sa tardiveté." },
+  'franquette': { esp: 'noyer', nom: 'Franquette', recolte: 'Octobre', garde: 'Un an, sèche',
+    pollen: "Débourrement tardif. Pollinisée par Meylannaise ou Fernor.",
+    note: "La variété traditionnelle du Dauphiné, cerneau fin et peu amer. Arbre vigoureux et longévif.",
+    sensible: "Bonne tenue à l'anthracnose." },
+};
+
+const varieteCle = t => sansAccent(t).replace(/['’]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/* Reconnaît la variété d'un végétal, d'après le champ variété puis le nom. */
+function varieteDe(p) {
+  const esp = especeDe(p);
+  const champs = [p.variete, p.nom].filter(Boolean).map(varieteCle);
+  let meilleur = null;
+  for (const [cle, v] of Object.entries(VARIETES)) {
+    if (esp && v.esp !== esp) continue;
+    const k = varieteCle(cle);
+    for (const c of champs) {
+      if (c === k || c.includes(k)) {
+        if (!meilleur || k.length > varieteCle(meilleur[0]).length) meilleur = [cle, v];
+      }
+    }
+  }
+  return meilleur ? meilleur[1] : null;
+}
+
+/* Les variétés connues pour une espèce donnée, pour les suggestions. */
+function varietesDe(espece) {
+  return Object.values(VARIETES).filter(v => v.esp === espece).map(v => v.nom).sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+/* Bloc « sur cette variété » : ce que l'espèce ne peut pas dire. */
+function blocVariete(p) {
+  const v = typeof varieteDe === 'function' ? varieteDe(p) : null;
+  if (!v) return '';
+  const l = (k, t) => t ? `<div class="esp-l"><span>${k}</span><p>${esc(t)}</p></div>` : '';
+  return `<h4 class="fh var">Sur cette variété — ${esc(v.nom)}</h4>
+    <div class="esp var">
+      ${l('POLLINISATION', v.pollen)}
+      ${l('RÉCOLTE', v.recolte + (v.garde && v.garde !== '—' ? ' · conservation : ' + v.garde.toLowerCase() : ''))}
+      ${l('CE QU\'IL FAUT EN SAVOIR', v.note)}
+      ${l('SENSIBILITÉ', v.sensible)}
+    </div>`;
+}
+
+/* Alimente les suggestions de variété d'après l'espèce saisie. */
+function suggererVarietes() {
+  const dl = document.getElementById('dlVariete');
+  if (!dl) return;
+  const brut = { nom: (document.getElementById('fNom') || {}).value || '',
+                 variete: (document.getElementById('fVariete') || {}).value || '', espece: '' };
+  const esp = typeof especeResolue === 'function' ? especeResolue(brut) : null;
+  // tant que l'espèce est inconnue, on propose tout : c'est la variété qui la nommera
+  const noms = esp ? varietesDe(esp) : Object.values(VARIETES).map(v => v.nom).sort((a, b) => a.localeCompare(b, 'fr'));
+  dl.innerHTML = noms.map(n => `<option value="${esc(n)}">`).join('');
 }
 
 
