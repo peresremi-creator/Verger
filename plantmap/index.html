@@ -1386,22 +1386,22 @@ const BASEMAPS = {
   'ign-ortho': {
     label: 'Photo aérienne IGN', sub: 'La plus précise en France',
     url: IGN + '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg',
-    opts: { maxZoom: 21, maxNativeZoom: 20, attribution: 'IGN — Géoplateforme' },
+    opts: { maxZoom: 22, maxNativeZoom: 20, attribution: 'IGN — Géoplateforme' },
   },
   'esri-sat': {
     label: 'Satellite (Esri)', sub: 'Secours si l\'IGN ne répond pas',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    opts: { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' },
+    opts: { maxZoom: 22, maxNativeZoom: 19, attribution: 'Esri, Maxar' },
   },
   'ign-plan': {
     label: 'Plan IGN', sub: 'Chemins, bâti, courbes',
     url: IGN + '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png',
-    opts: { maxZoom: 21, maxNativeZoom: 19, attribution: 'IGN — Géoplateforme' },
+    opts: { maxZoom: 22, maxNativeZoom: 19, attribution: 'IGN — Géoplateforme' },
   },
   'osm': {
     label: 'OpenStreetMap', sub: '',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    opts: { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' },
+    opts: { maxZoom: 22, maxNativeZoom: 19, attribution: '© OpenStreetMap' },
   },
   'none': { label: 'Aucun fond', sub: 'Pour une vue aérienne importée', url: null, opts: {} },
 };
@@ -1456,7 +1456,7 @@ function toggleCadastre(force) {
   if (cadastreLayer) { map.removeLayer(cadastreLayer); cadastreLayer = null; }
   if (on) {
     cadastreLayer = L.tileLayer(IGN + '&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&FORMAT=image/png',
-      { maxZoom: 21, maxNativeZoom: 20, opacity: .85, pane: 'overlayPane' }).addTo(map);
+      { maxZoom: 22, maxNativeZoom: 20, opacity: .85, pane: 'overlayPane' }).addTo(map);
   }
   settings.cadastre = !!cadastreLayer;
   $('#btnCadastre').classList.toggle('primary', settings.cadastre);
@@ -1469,9 +1469,13 @@ function toggleCadastre(force) {
 function initMap() {
   map = L.map('map', {
     center: [settings.lat, settings.lon], zoom: settings.zoom || 18,
-    zoomControl: false, attributionControl: true, maxZoom: 21, tap: false,
+    zoomControl: false, attributionControl: true, maxZoom: 22, tap: false,
+    // zoom continu : sans cela le pincement saute de niveau en niveau et
+    // l'on ne peut pas s'arrêter entre deux. Indispensable pour viser un tronc.
+    zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 110,
   });
   L.control.zoom({ position: 'topleft' }).addTo(map);
+  L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 110 }).addTo(map);
   setBasemap(settings.basemap || 'ign-ortho');
   if (settings.cadastre) toggleCadastre(true);
   map.on('moveend', () => {
@@ -2741,8 +2745,8 @@ const INTERVENTIONS = {
       c: "Pommiers, poiriers et cognassiers se taillent en dormance, hors gel et hors fortes pluies. En climat froid, viser plutôt la fin d'hiver : les plaies cicatrisent à la reprise.",
       crit: 2, pourquoi: "Sans taille, l'arbre s'épuise en bois, la fructification s'éloigne du tronc et les fruits rapetissent. Le bois mort laissé en place entretient le chancre." },
     { id: 'eclaircissage', t: 'Éclaircissage des fruits', quand: 'adulte', du: [5, 25], au: [6, 30], saison: 'printemps',
-      c: "Ne garder que un à deux fruits par bouquet, une fois la chute physiologique de juin passée.",
-      crit: 2, pourquoi: "Un arbre surchargé fait de petits fruits et entre en alternance : il ne produira presque rien l'année suivante." },
+      c: "Deux à trois semaines après la chute physiologique, quand les fruits restants font 20 à 25 mm : un fruit par bouquet, deux au plus sur les branches vigoureuses. Sur poirier, garder les fruits de la périphérie du bouquet et supprimer celui du centre.",
+      crit: 2, pourquoi: "Le nombre de cellules du fruit se fixe tôt : éclairci après la mi-juillet, à 40 mm, le fruit ne rattrape plus son calibre. Un arbre surchargé fait de petits fruits et entre en alternance ; un fruit isolé par bouquet gêne aussi le carpocapse, qui passe d'un fruit à l'autre au contact." },
     { id: 'taille-vert', t: 'Taille en vert', du: [7, 15], au: [9, 15], saison: 'ete',
       c: "Sur formes palissées surtout : former les boutons à fruits et faire entrer la lumière. S'arrêter à l'aoûtement, quand les pousses brunissent.",
       crit: 1, pourquoi: "Fait entrer la lumière sur les fruits et calme la vigueur sans la relancer, ce que la taille d'hiver ne sait pas faire." },
@@ -2754,9 +2758,9 @@ const INTERVENTIONS = {
       crit: 1, pourquoi: "Protège l'écorce des écarts de température qui la fendillent, et prive les larves hivernantes de leurs abris." },
   ],
   noyaux: [
-    { id: 'taille-apres-recolte', t: 'Taille après récolte', du: [8, 1], au: [9, 30], saison: 'ete', meteo: 'sec',
-      c: "Jamais en hiver : les Prunus cicatrisent mal au froid et les plaies ouvrent la porte à la gommose, au chancre et au monilia. Cerisier fin août à fin septembre, prunier mi-août à mi-septembre, abricotier fin août à début septembre.",
-      crit: 3, pourquoi: "C'est la seule fenêtre sûre de l'année. Une plaie ouverte en hiver sur un Prunus se referme mal : gommose, chancre bactérien, parfois la perte de la charpentière." },
+    { id: 'taille-apres-recolte', t: 'Taille après récolte', du: [7, 15], au: [9, 5], saison: 'ete', meteo: 'sec',
+      c: "Tailler juste après la cueillette, par temps sec — pour le cerisier, fin juillet ou août, sans attendre. Jamais en hiver, jamais à l'automne : les Prunus cicatrisent mal au froid et l'automne humide est la période de contamination du chancre bactérien.",
+      crit: 3, pourquoi: "C'est la seule fenêtre sûre. L'arbre est en pleine activité, la plaie se referme vite, et le temps sec d'été limite le chancre bactérien et le plomb, qui entrent tous deux par les plaies de taille. Une coupe faite en octobre sur un jeune sujet est le scénario classique du chancre." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [6, 1], au: [9, 15], saison: 'ete',
       c: "Cerises de juin à juillet, abricots en juillet-août, prunes et mirabelles d'août à septembre.",
       crit: 2, pourquoi: "Les fruits à noyau ne mûrissent plus après cueillette, et les fruits momifiés laissés sur l'arbre abritent le monilia jusqu'au printemps suivant." },
@@ -2769,8 +2773,8 @@ const INTERVENTIONS = {
       c: "Le traitement le plus important de l'année. Quand 50 à 75 % des feuilles sont tombées, sur bois nu, sans pluie dans les 48 h. Ramasser et détruire les feuilles tombées.",
       crit: 3, pourquoi: "Le champignon hiverne sous les écailles des bourgeons. Sans ce passage, les feuilles se déforment au printemps et aucun traitement ne les guérit : la récolte de l'année est jouée maintenant." },
     { id: 'cloque-printemps', t: 'Traitement cuprique, gonflement des bourgeons', du: [1, 20], au: [3, 5], saison: 'printemps', meteo: 'sec',
-      c: "Second passage avant l'ouverture des bourgeons. Après le débourrement, le cuivre brûle les jeunes feuilles : c'est la dernière fenêtre utile.",
-      crit: 3, pourquoi: "Dernière occasion avant l'ouverture des bourgeons. Après, le cuivre brûle les jeunes feuilles au lieu de les protéger." },
+      c: "Second passage au gonflement des bourgeons, impérativement avant la première pointe verte. Passé ce stade le cuivre n'est plus autorisé sur l'arbre en végétation, et les produits pour jardin en limitent le nombre de passages par an.",
+      crit: 3, pourquoi: "La sensibilité du pêcher court de l'ouverture des bourgeons à bois jusqu'à l'étalement des premières feuilles : le cuivre doit être en place avant. Traiter des feuilles déjà cloquées ne sert à rien — aucune feuille atteinte ne guérit. C'est l'erreur la plus répandue." },
     { id: 'taille-prefloraison', t: 'Taille de fin d\'hiver', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
       c: "Le pêcher fructifie sur le bois de l'année : tailler au gonflement des bourgeons ou à la floraison, quand on distingue boutons à fleurs et boutons à bois.",
       crit: 2, pourquoi: "Le pêcher ne fructifie que sur le bois de l'année. Sans taille annuelle, la production s'éloigne du tronc et l'arbre se dégarnit par le bas, sans retour possible." },
@@ -2782,9 +2786,12 @@ const INTERVENTIONS = {
       crit: 2, pourquoi: "La pêche ne mûrit plus une fois cueillie et ne se garde que quelques jours." },
   ],
   kaki: [
-    { id: 'taille-legere', t: 'Taille légère de formation', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
-      c: "Le kaki fructifie sur les pousses de l'année issues du bois de l'an passé : une taille légère suffit, sans rabattre sévèrement.",
-      crit: 2, pourquoi: "Le kaki fructifie sur les pousses de l'année nées du bois de l'an passé : une taille sévère supprime la récolte, une absence de taille laisse des rameaux qui cassent sous la charge." },
+    { id: 'taille-legere', t: 'Taille légère de fin d\'hiver', du: [2, 15], au: [3, 25], saison: 'printemps', meteo: 'horsGel',
+      c: "Le kaki ne se taille pas comme un pommier. Ses pousses fruitières naissent des bourgeons terminaux des rameaux de l'an passé : on ne raccourcit donc pas les rameaux d'un an. On enlève le bois mort, ce qui se croise au centre, et quelques rameaux verticaux trop vigoureux — rien d'autre.",
+      crit: 2, pourquoi: "Raccourcir tous les rameaux d'un an à la même longueur, le réflexe du pommier, supprime exactement les bourgeons qui portent la récolte. L'arbre répond par un balai de gourmands et met deux ans à revenir. À l'inverse, ne jamais rien ôter laisse des rameaux qui cassent sous la charge : le bois du kaki est cassant." },
+    { id: 'eclaircissage', t: 'Éclaircissage des fruits', quand: 'adulte', du: [6, 15], au: [7, 20], saison: 'ete',
+      c: "Après la chute naturelle de juin, ne garder qu'un fruit tous les quinze à vingt centimètres de rameau.",
+      crit: 1, pourquoi: "Le bois du kaki casse sous la charge, et un arbre surchargé entre en alternance. Éclaircir protège la charpente et régularise la production." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [10, 20], au: [11, 30], saison: 'automne',
       c: "Les variétés astringentes se cueillent fermes puis blettissent, ou se laissent sur l'arbre après une première gelée.",
       crit: 2, pourquoi: "Les variétés astringentes sont immangeables fermes ; laissées trop longtemps, les fruits éclatent ou nourrissent les oiseaux." },
@@ -2815,17 +2822,20 @@ const INTERVENTIONS = {
       crit: 2, pourquoi: "Ces fruits ne se gardent pas : cueillis trop tard, ils éclatent ou fermentent sur pied." },
   ],
   framboise: [
-    { id: 'taille-cannes', t: 'Taille des cannes', du: [2, 10], au: [3, 20], saison: 'printemps',
-      c: "Non remontantes : couper au ras les cannes qui ont fructifié, garder les jeunes. Remontantes : tout rabattre pour une seule récolte d'automne, ou garder les cannes pour deux récoltes.",
-      crit: 2, pourquoi: "Sans suppression des cannes épuisées, la touffe s'entasse, les fruits rapetissent et les maladies s'installent dans le bois mort." },
+    { id: 'taille-cannes-ete', t: 'Taille des cannes après récolte (non remontants)', du: [7, 10], au: [8, 31], saison: 'ete',
+      c: "Variétés non remontantes seulement : dès la dernière cueillette, couper au ras du sol les cannes brunes qui viennent de fructifier. Garder huit à dix jeunes cannes vertes par mètre, ce sont elles qui porteront la récolte de l'an prochain.",
+      crit: 2, pourquoi: "Un non remontant fructifie sur les cannes de l'année précédente. Attendre l'hiver pour tailler, c'est couper les cannes qui portent la récolte à venir — l'erreur classique, et elle coûte une année entière. Les cannes qui ont donné meurent de toute façon : les ôter en été rend lumière et air aux jeunes." },
+    { id: 'taille-cannes-hiver', t: 'Taille de fin d\'hiver (remontants)', du: [2, 10], au: [3, 20], saison: 'printemps',
+      c: "Variétés remontantes : tout rabattre au ras du sol pour une seule grosse récolte d'automne, ou ne raccourcir que la partie haute qui a fructifié pour garder deux récoltes. Sur les non remontants, se limiter à éclaircir les jeunes cannes et à épointer les plus hautes.",
+      crit: 2, pourquoi: "Le remontant fructifie sur les pousses de l'année : tout rabattre ne coûte rien et simplifie la conduite. Sur un non remontant, en revanche, la même coupe supprimerait la récolte." },
     { id: 'recolte', t: 'Récolte', quand: 'adulte', du: [7, 1], au: [10, 5], saison: 'ete',
       c: "Cueillir tous les deux jours en pleine production.",
       crit: 2, pourquoi: "La framboise mûre tombe seule en deux jours." },
   ],
   liane: [
-    { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [3, 10], saison: 'hiver', meteo: 'horsGel',
-      c: "Vigne et kiwi se taillent après la chute des feuilles et avant le débourrement. Terminer avant la montée de sève, sinon la plante pleure. Éviter en dessous de −5 °C : le bois devient cassant.",
-      crit: 2, pourquoi: "Sans taille, la vigne part en bois et ne fructifie plus. Taillée trop tard, elle pleure abondamment et s'affaiblit ; les plaies ouvertes laissent entrer l'esca." },
+    { id: 'taille-hiver', t: "Taille d'hiver", du: [11, 15], au: [2, 10], saison: 'hiver', meteo: 'horsGel',
+      c: "Vigne et kiwi se taillent en repos complet, entre la chute des feuilles et la mi-février. Le kiwi est le plus sensible aux pleurs : passé la mi-février, la sève remonte et s'écoule des plaies pendant des semaines. Éviter en dessous de −5 °C : le bois devient cassant.",
+      crit: 2, pourquoi: "Sans taille, la liane part en bois et ne fructifie plus. Taillée trop tard, elle pleure abondamment, s'épuise, et les plaies suintantes appellent les pathogènes — l'esca sur la vigne. La règle professionnelle est nette : rien après la mi-février." },
     { id: 'rognage', t: 'Rognage et palissage', du: [6, 1], au: [8, 31], saison: 'ete',
       c: "Rentrer les pousses dans les fils, rogner au-dessus de la dernière grappe. S'arrêter fin août.",
       crit: 1, pourquoi: "Rentre les pousses dans les fils et expose les grappes : c'est ce qui fait la maturité et limite l'oïdium." },
@@ -3428,6 +3438,16 @@ const TECHNIQUES = {
              "Raccourcir les rameaux trop longs qui plieront sous les fruits."],
     eviter: ["Rabattre l'ensemble de la ramure.", "Tailler en pleine gelée : le bois éclate."],
   },
+  'kaki/eclaircissage': {
+    att: ["Attendre que la chute naturelle de juin soit finie : l'arbre fait déjà le plus gros du tri.",
+          "Le bois du kaki est cassant : une branche chargée casse net, souvent en octobre, quand les fruits sont lourds.",
+          "Sur un jeune sujet de trois à cinq ans, limiter franchement la charge : mieux vaut dix beaux fruits qu'une charpente abîmée."],
+    gestes: ["Ne garder qu'un fruit tous les quinze à vingt centimètres de rameau.",
+             "Supprimer d'abord les fruits mal placés, groupés par deux ou trois, et ceux portés par les rameaux les plus fins.",
+             "Étayer ou alléger les branches basses qui s'inclinent déjà."],
+    eviter: ["Éclaircir avant la chute de juin : on retire des fruits que l'arbre allait garder.",
+             "Laisser toute la charge « pour voir » : la casse arrive au moment précis où les fruits valent le plus."],
+  },
   'kaki/recolte': {
     att: ["Variétés astringentes, dont la plupart des hybrides rustiques : immangeables tant que le fruit est ferme.",
           "Variétés non astringentes, de type Fuyu : elles se croquent fermes, dès la récolte."],
@@ -3456,12 +3476,27 @@ const TECHNIQUES = {
     gestes: ["Cueillir tôt le matin, au frais.", "Transformer dans la journée : ces fruits se gardent peu."],
     eviter: ["Récolter mouillé : les fruits moisissent vite."],
   },
-  'framboise/taille-cannes': {
-    att: ["Savoir si le pied est remontant ou non : le geste n'est pas le même."],
-    gestes: ["Non remontantes : couper au ras du sol les cannes brunes qui ont fructifié, garder six à huit jeunes cannes vertes par mètre.",
-             "Remontantes : tout rabattre au ras pour une seule grosse récolte d'automne.",
-             "Palisser les cannes conservées."],
-    eviter: ["Garder trop de cannes : la touffe s'épuise et les fruits sont petits."],
+  'framboise/taille-cannes-ete': {
+    att: ["Ne concerne que les non remontants : une récolte par an, en été, sur les cannes de l'année précédente.",
+          "Reconnaître une canne épuisée : écorce brune et sèche, souvent desséchée en partie haute. Les jeunes cannes de l'année sont vertes et souples.",
+          "Intervenir dès la dernière cueillette, pas à l'automne : les cannes mortes abritent l'anthracnose et le didymella pendant l'hiver."],
+    gestes: ["Couper au ras du sol, à dix centimètres au plus, toutes les cannes qui viennent de fructifier.",
+             "Garder huit à dix jeunes cannes vertes par mètre linéaire, les plus vigoureuses, espacées d'une quinzaine de centimètres.",
+             "Palisser les cannes conservées au fur et à mesure : elles portent la récolte de l'an prochain.",
+             "Sécateur désinfecté à l'alcool à 70° avant chaque rang."],
+    eviter: ["Attendre l'hiver : sur un non remontant, la taille d'hiver coupe les cannes qui portent la récolte à venir.",
+             "Laisser les cannes mortes debout « pour l'hiver » : elles n'abritent que des maladies.",
+             "Garder trop de cannes : la touffe s'entasse, les fruits rapetissent, l'air ne circule plus."],
+  },
+  'framboise/taille-cannes-hiver': {
+    att: ["Ne concerne que les remontants, qui fructifient sur les pousses de l'année.",
+          "Deux conduites possibles, à choisir une fois pour toutes : une grosse récolte d'automne, ou deux récoltes plus modestes.",
+          "Hors gel : une canne gelée éclate sous la lame."],
+    gestes: ["Récolte d'automne unique : rabattre toutes les cannes au ras du sol en février-mars.",
+             "Deux récoltes : ne raccourcir que la partie haute qui a fructifié à l'automne, en revenant sur du bois sain ; la partie basse donnera en été.",
+             "Sur un non remontant, s'en tenir ici à éclaircir les jeunes cannes et à épointer les plus hautes au-dessus d'un bourgeon."],
+    eviter: ["Rabattre un non remontant : c'est supprimer la récolte de l'année.",
+             "Tailler par gel : attendre un redoux."],
   },
   'framboise/recolte': {
     att: ["Le fruit mûr se détache seul du réceptacle."],
