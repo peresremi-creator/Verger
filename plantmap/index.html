@@ -1615,24 +1615,33 @@ function showTileBanner() {
   const b = el('div', 'alert');
   b.id = 'tilebanner';
   b.style.cssText = 'position:absolute;left:10px;right:10px;top:calc(var(--safe-t) + 62px);z-index:640;margin:0';
-  b.innerHTML = `<b>Fonds de carte indisponibles ici.</b> Tout le reste fonctionne ;
-    ils reviennent une fois l'application installée.
-    <a href="#" id="bRetry" style="color:var(--accent)">Réessayer</a> ·
-    <a href="#" id="bOpen" style="color:var(--accent)">Importer ma vue aérienne</a> ·
-    <a href="#" id="bHide" style="color:var(--ink2)">masquer</a>`;
+  // Dans l'aperçu Claude, le visualiseur bloque toute requête sortante :
+  // ce n'est pas une panne de l'application, et le dire évite de chercher.
+  const apercu = /claudeusercontent\.com$/.test(location.hostname);
+  b.innerHTML = apercu
+    ? `<b>Vous êtes dans l'aperçu Claude</b>, qui bloque les requêtes vers
+       l'extérieur : aucun fond de carte ne peut s'y afficher. Tout le reste
+       fonctionne. Ouvrez l'application installée pour retrouver la photo aérienne.
+       <a href="#" id="bOpen" style="color:var(--accent)">Importer ma vue aérienne</a> ·
+       <a href="#" id="bHide" style="color:var(--ink2)">masquer</a>`
+    : `<b>Fonds de carte indisponibles.</b> Tout le reste fonctionne.
+       <a href="#" id="bRetry" style="color:var(--accent)">Réessayer</a> ·
+       <a href="#" id="bOpen" style="color:var(--accent)">Importer ma vue aérienne</a> ·
+       <a href="#" id="bHide" style="color:var(--ink2)">masquer</a>`;
   document.body.appendChild(b);
   const reessayer = () => {
     tileFailed.clear(); tileErrors = 0; tileOk = 0;
     b.remove(); fondVide(false);
     setBasemap(settings.basemap || FALLBACK[0], false);   // on revient au fond choisi
   };
-  $('#bRetry').onclick = e => {
+  const retry = $('#bRetry');
+  if (retry) retry.onclick = e => {
     e.preventDefault();
     reessayer();
     toast('Nouvel essai des fonds de carte…');
   };
-  // un seul réessai silencieux : le réseau peut revenir juste après le lancement
-  if (!window.__tileAutoRetry) {
+  // un seul réessai silencieux, inutile dans l'aperçu où rien ne passera
+  if (!apercu && !window.__tileAutoRetry) {
     window.__tileAutoRetry = true;
     setTimeout(() => { if (document.getElementById('tilebanner')) reessayer(); }, 6000);
   }
