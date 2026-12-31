@@ -699,6 +699,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .leaflet-top.leaflet-left{top:calc(var(--safe-t) + 74px)}
 /* les commandes de la carte passent sous les feuilles et les barres */
 .leaflet-top,.leaflet-bottom{z-index:400}
+/* l'échelle se place au-dessus de la barre de commandes, jamais dessous */
+.leaflet-bottom.leaflet-left{bottom:calc(var(--safe-b) + 74px)}
 .leaflet-control-zoom a{background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
 .leaflet-control-zoom a:hover{background:var(--panel2)}
 
@@ -1035,6 +1037,72 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
 #photos figure time{position:absolute;left:4px;bottom:4px;padding:2px 5px;border-radius:5px;
   background:rgba(0,0,0,.6);color:#fff;font-size:9.5px;font-weight:650;letter-spacing:.2px}
 
+/* ======================= Disposition bureau =======================
+   Au-delà de 1000 px, les feuilles coulissantes du bas n'ont plus de
+   sens : l'écran est large et haut. Elles deviennent un panneau ancré
+   à droite, pleine hauteur, et la carte garde toute la largeur.      */
+@media (min-width: 1000px) {
+  .sheet{left:auto;right:0;top:0;bottom:0;width:430px;max-height:none;
+    border-radius:0;border-left:1px solid var(--line);
+    transform:translateX(110%);box-shadow:-10px 0 44px rgba(28,33,25,.16)}
+  .sheet.open{transform:translateX(0)}
+  .sheet header{padding:18px 20px 12px}
+  .sheet header h2{font-size:20px}
+  .sheet .body{padding:18px 20px 24px}
+  .grip{display:none}
+
+  /* barre de titre sur toute la largeur */
+  #top{left:62px;right:446px;border-radius:14px}
+  #title b{font-size:16px}
+
+  /* commandes regroupées en bas à gauche, hors du panneau */
+  #bottom{left:12px;right:auto;width:auto;gap:9px}
+  #bottom .grow{display:none}
+  .fab{height:46px;padding:0 17px;font-size:14.5px;border-radius:23px}
+  .fab.round{width:46px;flex:0 0 46px}
+  .ic{width:19px;height:19px}
+
+  /* bandeaux d'action centrés sur la carte, pas étirés */
+  #placebar,#gpsbar,#parcelbar{left:50%;right:auto;transform:translateX(-50%);
+    width:min(560px,46vw);bottom:22px}
+  body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:22px}
+  #quick{left:12px;right:auto;width:370px;bottom:78px}
+  /* les bandeaux laissent la colonne de zoom à gauche et le panneau à droite */
+  #tilebanner,#basebanner{left:62px !important;right:446px !important}
+  .leaflet-bottom.leaflet-left{bottom:68px}
+  body.fiche #toast{bottom:88px}
+  #toast{left:calc(50% - 215px)}
+
+  /* la souris survole : on le montre */
+  .iconbtn:hover,.fab:hover,.closebtn:hover,.btn-sm:hover{filter:brightness(.94)}
+  .row-plant:hover{background:var(--bg2)}
+
+  /* la liste respire sur deux colonnes */
+  #sheetList .body{padding-right:14px}
+  .seg button{padding:10px 6px;font-size:13px}
+  .auto{margin-bottom:15px}
+}
+
+/* très grand écran : le panneau s'élargit un peu */
+@media (min-width: 1500px) {
+  .sheet{width:500px}
+  #top{right:516px}
+  #tilebanner,#basebanner{right:516px !important}
+}
+
+/* aide-mémoire des raccourcis, bureau seulement */
+#raccourcis{display:none}
+@media (min-width: 1000px) {
+  #raccourcis{display:block;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  #raccourcis h4{margin:0 0 9px;font-size:11px;letter-spacing:.7px;color:var(--ink3);font-weight:700}
+  #raccourcis dl{display:grid;grid-template-columns:auto 1fr;gap:6px 11px;margin:0;font-size:13px}
+  #raccourcis dt{margin:0}
+  #raccourcis dd{margin:0;color:var(--ink2)}
+  #raccourcis kbd{display:inline-block;min-width:20px;text-align:center;padding:2px 6px;
+    border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;
+    background:var(--card);font:600 11.5px/1.4 ui-monospace,monospace;color:var(--ink)}
+}
+
 </style>
 </head>
 <body>
@@ -1236,6 +1304,19 @@ body.fiche #placebar,body.fiche #parcelbar,body.fiche #gpsbar{bottom:calc(var(--
     <div class="hint">Dépose les végétaux de votre fichier personnel au centre de la parcelle, à repositionner un par un sur la photo aérienne.</div>
     <div class="hint" id="storageInfo"></div>
   </div>
+  <div id="raccourcis">
+      <h4>RACCOURCIS CLAVIER</h4>
+      <dl>
+        <dt><kbd>P</kbd></dt><dd>Planter</dd>
+        <dt><kbd>L</kbd></dt><dd>Liste des végétaux</dd>
+        <dt><kbd>E</kbd></dt><dd>Entretien</dd>
+        <dt><kbd>M</kbd></dt><dd>Météo</dd>
+        <dt><kbd>G</kbd></dt><dd>Relever ma position</dd>
+        <dt><kbd>C</kbd></dt><dd>Afficher ou masquer le cadastre</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoomer par demi-niveau</dd>
+        <dt><kbd>Échap</kbd></dt><dd>Fermer le panneau</dd>
+      </dl>
+    </div>
 </section>
 
 <div id="ask"><div class="box">
@@ -2402,6 +2483,32 @@ function wire() {
   $('#btnTasks').onclick = () => { openSheet('sheetTasks'); renderTaches(); };
   $('#btnLayers').onclick = () => { renderLayerList(); renderParcelles(); openSheet('sheetLayers'); };
   $('#btnMenu').onclick = () => { loadSettingsForm(); openSheet('sheetMenu'); };
+
+  // Clavier : sur un ordinateur, la souris seule rend la saisie lente.
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const cible = e.target;
+    const saisie = cible && (cible.tagName === 'INPUT' || cible.tagName === 'TEXTAREA'
+      || cible.tagName === 'SELECT' || cible.isContentEditable);
+    if (e.key === 'Escape') {
+      if (placeMode) { endPlacement(); return; }
+      if (saisie) { cible.blur(); return; }
+      const ouverte = document.querySelector('.sheet.open');
+      if (ouverte) { closeSheet(ouverte.id); return; }
+      fermerFiche(); return;
+    }
+    if (saisie) return;
+    const k = e.key.toLowerCase();
+    if (k === 'p') { startPlacement('new'); e.preventDefault(); }
+    else if (k === 'l') { renderList(); openSheet('sheetList'); e.preventDefault(); }
+    else if (k === 'e') { openSheet('sheetTasks'); renderTaches(); e.preventDefault(); }
+    else if (k === 'm') { openSheet('sheetWeather'); loadWeather(); e.preventDefault(); }
+    else if (k === 'g') { $('#btnGps').click(); e.preventDefault(); }
+    else if (k === 'c') { toggleCadastre(!settings.cadastre); e.preventDefault(); }
+    // zoomIn/zoomOut tiennent compte d'une animation en cours : setZoom l'ignore
+    else if (e.key === '+' || e.key === '=') { map.zoomIn(0.5); e.preventDefault(); }
+    else if (e.key === '-' || e.key === '_') { map.zoomOut(0.5); e.preventDefault(); }
+  });
   $('#btnDrag').onclick = () => toggleDrag();
 
   $('#btnGps').onclick = () => locate((lat, lng, acc, n) => {
@@ -2678,6 +2785,17 @@ async function boot() {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   navigator.storage?.persist?.().catch(() => {});
+  actionDeLancement();
+}
+
+/* Raccourcis de l'icône (clic droit sur la barre des tâches, bureau). */
+function actionDeLancement() {
+  const a = new URLSearchParams(location.search).get('a');
+  if (!a) return;
+  if (a === 'planter') startPlacement('new');
+  else if (a === 'entretien') { openSheet('sheetTasks'); renderTaches(); }
+  else if (a === 'liste') { renderList(); openSheet('sheetList'); }
+  history.replaceState(null, '', location.pathname);
 }
 window.loadWeather = loadWeather;
 document.addEventListener('DOMContentLoaded', boot);
